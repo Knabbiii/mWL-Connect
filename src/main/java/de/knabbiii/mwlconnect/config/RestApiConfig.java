@@ -7,11 +7,13 @@ public class RestApiConfig {
     private final boolean enabled;
     private final int port;
     private final String token;
+    private final boolean loggingEnabled;
 
     public RestApiConfig(FileConfiguration config) {
         this.enabled = config.getBoolean("rest-api.enabled", true);
         this.port = config.getInt("rest-api.port", 8150);
         this.token = config.getString("rest-api.token", "GENERATED_ON_FIRST_START");
+        this.loggingEnabled = config.getBoolean("rest-api.logging", true);
     }
 
     public boolean isEnabled() {
@@ -24,5 +26,9 @@ public class RestApiConfig {
 
     public String getToken() {
         return token;
+    }
+
+    public boolean isLoggingEnabled() {
+        return loggingEnabled;
     }
 }

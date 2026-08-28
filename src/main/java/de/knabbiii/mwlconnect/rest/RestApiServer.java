@@ -23,7 +23,7 @@ public class RestApiServer {
     }
 
     public void start() {
-        WhitelistController controller = new WhitelistController(plugin, whitelistApi, messages);
+        WhitelistController controller = new WhitelistController(plugin, whitelistApi, messages, config);
 
         app = Javalin.create();
 

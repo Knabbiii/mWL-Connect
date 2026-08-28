@@ -2,6 +2,7 @@ rest-api:
   enabled: true
   port: 8150
   token: "GENERATED_ON_FIRST_START" # automatically replaced with a random token on first start
+  logging: true # log add/remove/status-toggle actions made through the REST API to console
 
 discord:
   enabled: false

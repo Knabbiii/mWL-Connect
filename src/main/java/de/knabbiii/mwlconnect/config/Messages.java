@@ -19,7 +19,11 @@ public class Messages {
         return messages.getString(path, path);
     }
 
-    public String get(String path, String placeholder, String value) {
-        return get(path).replace("{" + placeholder + "}", value);
+    public String get(String path, String... placeholders) {
+        String message = get(path);
+        for (int i = 0; i + 1 < placeholders.length; i += 2) {
+            message = message.replace("{" + placeholders[i] + "}", placeholders[i + 1]);
+        }
+        return message;
     }
 }

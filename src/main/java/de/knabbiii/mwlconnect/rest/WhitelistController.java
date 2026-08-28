@@ -4,6 +4,7 @@ import io.javalin.http.Context;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.config.RestApiConfig;
 import de.knabbiii.mwlconnect.rest.dto.AddPlayerRequest;
 import de.knabbiii.mwlconnect.rest.dto.ErrorResponse;
 import org.bukkit.Bukkit;
@@ -18,11 +19,13 @@ public class WhitelistController {
     private final MWLConnect plugin;
     private final WhitelistAPI api;
     private final Messages messages;
+    private final RestApiConfig config;
 
-    public WhitelistController(MWLConnect plugin, WhitelistAPI api, Messages messages) {
+    public WhitelistController(MWLConnect plugin, WhitelistAPI api, Messages messages, RestApiConfig config) {
         this.plugin = plugin;
         this.api = api;
         this.messages = messages;
+        this.config = config;
     }
 
     public void getAll(Context ctx) {
@@ -65,6 +68,12 @@ public class WhitelistController {
                 ? api.addPlayerTemp(finalUuid, body.name(), body.durationMs())
                 : api.addPlayer(finalUuid, body.name()), added -> {
             if (added) {
+                if (body.durationMs() != null) {
+                    logIfEnabled(messages.get("rest-api-player-added-temp",
+                            "name", body.name(), "uuid", finalUuid.toString(), "durationMs", String.valueOf(body.durationMs())));
+                } else {
+                    logIfEnabled(messages.get("rest-api-player-added", "name", body.name(), "uuid", finalUuid.toString()));
+                }
                 ctx.status(201).json(new SuccessResponse(true));
             } else {
                 ctx.status(409).json(new ErrorResponse(messages.get("errors.already-whitelisted")));
@@ -78,6 +87,7 @@ public class WhitelistController {
 
         onMainThread(ctx, () -> api.removePlayer(uuid), removed -> {
             if (removed) {
+                logIfEnabled(messages.get("rest-api-player-removed", "uuid", uuid.toString()));
                 ctx.status(200).json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
@@ -91,7 +101,16 @@ public class WhitelistController {
 
     public void setStatus(Context ctx) {
         StatusRequest body = ctx.bodyAsClass(StatusRequest.class);
-        onMainThread(ctx, () -> api.setWhitelistEnabled(body.enabled()), ignored -> ctx.json(new StatusResponse(body.enabled())));
+        onMainThread(ctx, () -> api.setWhitelistEnabled(body.enabled()), ignored -> {
+            logIfEnabled(messages.get("rest-api-status-changed", "enabled", String.valueOf(body.enabled())));
+            ctx.json(new StatusResponse(body.enabled()));
+        });
+    }
+
+    private void logIfEnabled(String message) {
+        if (config.isLoggingEnabled()) {
+            plugin.getLogger().info(message);
+        }
     }
 
     private UUID parseUuid(Context ctx) {
