@@ -61,21 +61,21 @@ public class MWLConnect extends JavaPlugin {
 
     private void initDiscordBot() {
         bot.initDCBot(getConfig().getString("discord.token"));
+    }
 
-        private void ensureRestApiToken () {
-            String token = getConfig().getString("rest-api.token", DEFAULT_TOKEN);
-            if (token != null && !token.isBlank() && !token.equals(DEFAULT_TOKEN)) {
-                return;
-            }
-
-            byte[] randomBytes = new byte[32];
-            new SecureRandom().nextBytes(randomBytes);
-            String generatedToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
-
-            getConfig().set("rest-api.token", generatedToken);
-            saveConfig();
-
-            getLogger().warning(messages.get("token-generated"));
+    private void ensureRestApiToken() {
+        String token = getConfig().getString("rest-api.token", DEFAULT_TOKEN);
+        if (token != null && !token.isBlank() && !token.equals(DEFAULT_TOKEN)) {
+            return;
         }
+
+        byte[] randomBytes = new byte[32];
+        new SecureRandom().nextBytes(randomBytes);
+        String generatedToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+
+        getConfig().set("rest-api.token", generatedToken);
+        saveConfig();
+
+        getLogger().warning(messages.get("token-generated"));
     }
 }
