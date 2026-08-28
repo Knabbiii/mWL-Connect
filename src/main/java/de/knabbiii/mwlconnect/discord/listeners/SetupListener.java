@@ -197,7 +197,7 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "returnSetup" -> {
-                e.editComponents(buildSetupContainer())
+                e.editComponents(buildSetupContainer(e.getGuild().getId()))
                         .useComponentsV2(true)
                         .queue();
             }
