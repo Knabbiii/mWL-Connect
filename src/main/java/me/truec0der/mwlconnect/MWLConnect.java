@@ -12,7 +12,7 @@ import java.util.Base64;
 
 public class MWLConnect extends JavaPlugin {
 
-    private static final String DEFAULT_TOKEN = "changeme";
+    private static final String DEFAULT_TOKEN = "GENERATED_ON_FIRST_START";
 
     private WhitelistAPI whitelistApi;
     private RestApiServer restApiServer;
