@@ -36,7 +36,7 @@ public class DCBot {
             return;
         }
 
-        if (this.jda == null) {
+        if (this.jda != null) {
             shutdownBot();
         }
 
@@ -46,12 +46,16 @@ public class DCBot {
                     .disableCache(CacheFlag.VOICE_STATE, CacheFlag.ACTIVITY);
 
             registerEvents(builder);
-            registerCommands();
+
             this.jda = builder.build();
+            this.jda.awaitReady();
 
             setupListener.generateJSON();
 
-
+            registerCommands();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.log(Level.SEVERE, messages.get("discord.bot.init_error"), e);
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, messages.get("discord.bot.init_error"), e);
         }
