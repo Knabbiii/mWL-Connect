@@ -1,0 +1,9 @@
+discord:
+  bot:
+    not_or_invalid_token: "[mWL-Connect] Token is null or empty!"
+    init_error: "[mWL-Connect] Error while initializing Discord Bot"
+    shutdown: "[mWL-Connect] Bot has been shutdown."
+  setupMenu:
+    logChannelMsg: "Please select a log channel."
+    applicationChannelMsg: "Please select a application channel."
+    reviewChannelMsg: "Please select a review channel."

@@ -1,13 +1,17 @@
-package me.truec0der.mwlconnect;
+package de.knabbiii.mwlconnect;
 
+import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.discord.main.DCBot;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public class MWLConnect extends JavaPlugin {
-
+    private final Messages messages = new Messages(this);;
+    DCBot bot = new DCBot(messages);
     private WhitelistAPI whitelistApi;
+
 
     @Override
     public void onEnable() {
@@ -28,7 +32,16 @@ public class MWLConnect extends JavaPlugin {
         // REST API und Discord Bot werden jeweils in ihren eigenen Branches ergaenzt.
     }
 
+    @Override
+    public void onDisable() {
+        DCBot.getInstance().shutdownBot();
+    }
+
     public WhitelistAPI getWhitelistApi() {
         return whitelistApi;
+    }
+
+    private void initDiscordBot() {
+        bot.initDCBot(getConfig().getString("discord.token"));
     }
 }
