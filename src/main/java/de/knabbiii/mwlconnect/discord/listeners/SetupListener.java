@@ -79,12 +79,20 @@ public class SetupListener extends ListenerAdapter {
     }
 
     public boolean isChannelSet(String guildID, String channelType) {
+        return getChannelId(guildID, channelType) != null;
+    }
+
+    public String getChannelId(String guildID, String channelType) {
         JsonObject guildEntry = getGuildChannelConfig(guildID);
         if (guildEntry == null || !guildEntry.has(channelType)) {
-            return false;
+            return null;
         }
         JsonElement element = guildEntry.get(channelType);
-        return !element.isJsonNull() && !element.getAsString().trim().isEmpty();
+        if (element.isJsonNull()) {
+            return null;
+        }
+        String channelId = element.getAsString().trim();
+        return channelId.isEmpty() ? null : channelId;
     }
 
     private JsonObject getGuildChannelConfig(String guildID) {
@@ -126,12 +134,20 @@ public class SetupListener extends ListenerAdapter {
     @Override
     public void onButtonInteraction(@NonNull ButtonInteractionEvent e) {
         String componentID = e.getComponentId();
+        String guildID = e.getGuild() != null ? e.getGuild().getId() : null;
         //LogChannel Setup Handler
         switch (componentID) {
             case "setupLogChannel" -> {
+                EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseLogChannel", EntitySelectMenu.SelectTarget.CHANNEL);
+                String currentChannelId = getChannelId(guildID, "LogChannel");
+                if (currentChannelId != null) {
+                    menuBuilder.setDefaultValues(EntitySelectMenu.DefaultValue.channel(currentChannelId));
+                }
+
                 Container logChannelContainer = Container.of(
                         TextDisplay.of(messages.get("discord.setupMenu.logChannelMsg")),
-                        ActionRow.of(EntitySelectMenu.create("chooseLogChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
+                        ActionRow.of(menuBuilder.build()),
+                        ActionRow.of(Button.primary("returnSetup", "<<"))
                 );
 
                 e.editComponents(logChannelContainer)
@@ -140,9 +156,16 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupBewerbungsChannel" -> {
+                EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseApplicationChannel", EntitySelectMenu.SelectTarget.CHANNEL);
+                String currentChannelId = getChannelId(guildID, "ApplicationChannel");
+                if (currentChannelId != null) {
+                    menuBuilder.setDefaultValues(EntitySelectMenu.DefaultValue.channel(currentChannelId));
+                }
+
                 Container applicationChannelContainer = Container.of(
                         TextDisplay.of(messages.get("discord.setupMenu.applicationChannelMsg")),
-                        ActionRow.of(EntitySelectMenu.create("chooseApplicationChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
+                        ActionRow.of(menuBuilder.build()),
+                        ActionRow.of(Button.primary("returnSetup", "<<"))
                 );
 
                 e.editComponents(applicationChannelContainer)
@@ -151,9 +174,16 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupReviewChannel" -> {
+                EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseReviewChannel", EntitySelectMenu.SelectTarget.CHANNEL);
+                String currentChannelId = getChannelId(guildID, "ReviewChannel");
+                if (currentChannelId != null) {
+                    menuBuilder.setDefaultValues(EntitySelectMenu.DefaultValue.channel(currentChannelId));
+                }
+
                 Container reviewChannelContainer = Container.of(
                         TextDisplay.of(messages.get("discord.setupMenu.reviewChannelMsg")),
-                        ActionRow.of(EntitySelectMenu.create("chooseReviewChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
+                        ActionRow.of(menuBuilder.build()),
+                        ActionRow.of(Button.primary("returnSetup", "<<"))
                 );
 
                 e.editComponents(reviewChannelContainer)
@@ -164,6 +194,11 @@ public class SetupListener extends ListenerAdapter {
             case "closeSetup" -> {
                 e.deferEdit().queue();
                 e.getMessage().delete().queue();
+            }
+
+            case "returnSetup" -> {
+                e.deferEdit().queue();
+                e.editComponents(buildSetupContainer(e.getGuild().getId())).queue();
             }
         }
     }
@@ -200,7 +235,7 @@ public class SetupListener extends ListenerAdapter {
         } catch (IOException e) {
             guilds = new JsonArray();
         }
-        
+
         JsonObject guildEntry = null;
         for (JsonElement element : guilds) {
             JsonObject obj = element.getAsJsonObject();
