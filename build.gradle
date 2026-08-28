@@ -20,6 +20,7 @@ dependencies {
 
     // WhitelistAPI-Klassen aus mWL-Updated -- Jar hier reinlegen (nicht im Repo eingecheckt)
     compileOnly files('libs/mWL-Updated.jar')
+    implementation("net.dv8tion:JDA:6.5.0")
 }
 
 java {
