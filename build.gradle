@@ -20,7 +20,7 @@ dependencies {
 
     // WhitelistAPI classes from mWL-Updated -- drop the jar here (not checked into the repo)
     compileOnly files('libs/mWL-Updated.jar')
-
+    implementation("net.dv8tion:JDA:6.5.0")
     implementation 'io.javalin:javalin:6.3.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
 }
