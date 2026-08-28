@@ -4,13 +4,12 @@ import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
-import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.cache.CacheFlag;
-import net.dv8tion.jda.api.interactions.InteractionContextType;
 
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -19,10 +18,10 @@ import java.util.logging.Logger;
 public class DCBot {
 
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
-    private JDA jda;
-    private String guildID;
     private final SetupListener setupListener;
     private final Messages messages;
+    private JDA jda;
+    private String guildID;
 
     public DCBot(Messages messages) {
         this.messages = messages;
@@ -37,7 +36,7 @@ public class DCBot {
             return;
         }
 
-        if (this.jda != null) {
+        if (this.jda == null) {
             shutdownBot();
         }
 
@@ -47,12 +46,12 @@ public class DCBot {
                     .disableCache(CacheFlag.VOICE_STATE, CacheFlag.ACTIVITY);
 
             registerEvents(builder);
-
+            registerCommands();
             this.jda = builder.build();
 
             setupListener.generateJSON();
 
-            registerCommands();
+
         } catch (Exception e) {
             LOGGER.log(Level.SEVERE, messages.get("discord.bot.init_error"), e);
         }
@@ -65,19 +64,20 @@ public class DCBot {
 
     private void registerCommands() {
         if (this.jda == null || guildID == null || guildID.isBlank()) return;
-        
-        Guild guild = jda.getGuildById(guildID);
+
+        Guild guild = this.jda.getGuildById(guildID);
         if (guild == null) {
             LOGGER.warning(messages.get("discord.bot.guild_not_found"));
             return;
         }
 
         guild.updateCommands()
-            .addCommands(Commands.slash("setup", "Open the setup menu")
-                .setContexts(InteractionContextType.GUILD)    
-                .setDefaultPermissions(DefaultMemberPermissions.DISABLED))
-            .queue();
-    }   
+                .addCommands(
+                        Commands.slash("setup", "Open the setup menu")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED))
+                .queue();
+    }
 
     public void shutdownBot() {
         if (this.jda != null) {
