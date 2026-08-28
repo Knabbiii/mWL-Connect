@@ -2,15 +2,15 @@ package de.knabbiii.mwlconnect.rest;
 
 import io.javalin.http.Context;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
-import me.truec0der.mwhitelist.api.WhitelistEntry;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.rest.dto.AddPlayerRequest;
+import de.knabbiii.mwlconnect.rest.dto.ErrorResponse;
 import org.bukkit.Bukkit;
 
-import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public class WhitelistController {
 
@@ -23,33 +23,27 @@ public class WhitelistController {
     }
 
     public void getAll(Context ctx) {
-        CompletableFuture<List<WhitelistEntry>> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.getAll()));
-        ctx.future(() -> future.thenAccept(ctx::json));
+        onMainThread(ctx, api::getAll, ctx::json);
     }
 
     public void getOne(Context ctx) {
         UUID uuid = parseUuid(ctx);
         if (uuid == null) return;
 
-        CompletableFuture<Optional<WhitelistEntry>> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.getEntry(uuid)));
-        ctx.future(() -> future.thenAccept(entry -> {
+        onMainThread(ctx, () -> api.getEntry(uuid), entry -> {
             if (entry.isPresent()) {
                 ctx.json(entry.get());
             } else {
                 ctx.status(404).json(new ErrorResponse("Nicht gefunden"));
             }
-        }));
+        });
     }
 
     public void check(Context ctx) {
         UUID uuid = parseUuid(ctx);
         if (uuid == null) return;
 
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.isWhitelisted(uuid)));
-        ctx.future(() -> future.thenAccept(result -> ctx.json(new CheckResponse(result))));
+        onMainThread(ctx, () -> api.isWhitelisted(uuid), whitelisted -> ctx.json(new CheckResponse(whitelisted)));
     }
 
     public void add(Context ctx) {
@@ -63,51 +57,38 @@ public class WhitelistController {
             return;
         }
 
-        final UUID finalUuid = uuid;
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> {
-            boolean result = (body.durationMs() != null)
-                    ? api.addPlayerTemp(finalUuid, body.name(), body.durationMs())
-                    : api.addPlayer(finalUuid, body.name());
-            future.complete(result);
-        });
-
-        ctx.future(() -> future.thenAccept(result -> {
-            if (result) {
+        UUID finalUuid = uuid;
+        onMainThread(ctx, () -> body.durationMs() != null
+                ? api.addPlayerTemp(finalUuid, body.name(), body.durationMs())
+                : api.addPlayer(finalUuid, body.name()), added -> {
+            if (added) {
                 ctx.status(201).json(new SuccessResponse(true));
             } else {
                 ctx.status(409).json(new ErrorResponse("Bereits gelistet oder Event abgebrochen"));
             }
-        }));
+        });
     }
 
     public void remove(Context ctx) {
         UUID uuid = parseUuid(ctx);
         if (uuid == null) return;
 
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.removePlayer(uuid)));
-        ctx.future(() -> future.thenAccept(result -> {
-            if (result) {
+        onMainThread(ctx, () -> api.removePlayer(uuid), removed -> {
+            if (removed) {
                 ctx.status(200).json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse("Nicht gelistet oder Event abgebrochen"));
             }
-        }));
+        });
     }
 
     public void getStatus(Context ctx) {
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.isWhitelistEnabled()));
-        ctx.future(() -> future.thenAccept(result -> ctx.json(new StatusResponse(result))));
+        onMainThread(ctx, api::isWhitelistEnabled, enabled -> ctx.json(new StatusResponse(enabled)));
     }
 
     public void setStatus(Context ctx) {
         StatusRequest body = ctx.bodyAsClass(StatusRequest.class);
-
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        Bukkit.getScheduler().runTask(plugin, () -> future.complete(api.setWhitelistEnabled(body.enabled())));
-        ctx.future(() -> future.thenAccept(result -> ctx.json(new StatusResponse(body.enabled()))));
+        onMainThread(ctx, () -> api.setWhitelistEnabled(body.enabled()), ignored -> ctx.json(new StatusResponse(body.enabled())));
     }
 
     private UUID parseUuid(Context ctx) {
@@ -119,7 +100,15 @@ public class WhitelistController {
         }
     }
 
-    private record ErrorResponse(String error) {
+    /**
+     * Bukkit-API darf nur auf dem Main-Thread angefasst werden, Javalin ruft die Handler aber
+     * auf eigenen Worker-Threads auf -- also erst zurueck auf den Main-Thread, dann die Antwort
+     * asynchron ueber Javalin's ctx.future() rausschicken.
+     */
+    private <T> void onMainThread(Context ctx, Supplier<T> action, Consumer<T> onResult) {
+        CompletableFuture<T> future = new CompletableFuture<>();
+        Bukkit.getScheduler().runTask(plugin, () -> future.complete(action.get()));
+        ctx.future(() -> future.thenAccept(onResult));
     }
 
     private record SuccessResponse(boolean success) {

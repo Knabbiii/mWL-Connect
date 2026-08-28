@@ -4,6 +4,7 @@ import io.javalin.Javalin;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.RestApiConfig;
+import de.knabbiii.mwlconnect.rest.dto.ErrorResponse;
 
 public class RestApiServer {
 
@@ -48,8 +49,5 @@ public class RestApiServer {
         if (app != null) {
             app.stop();
         }
-    }
-
-    private record ErrorResponse(String error) {
     }
 }
