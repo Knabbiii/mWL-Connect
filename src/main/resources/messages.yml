@@ -17,6 +17,8 @@ rest-api-player-added: "REST API: added {name} ({uuid}) to the whitelist"
 rest-api-player-added-temp: "REST API: added {name} ({uuid}) to the whitelist for {durationMs}ms"
 rest-api-player-removed: "REST API: removed {uuid} from the whitelist"
 rest-api-status-changed: "REST API: whitelist status set to {enabled}"
+rest-api-player-temp-set: "REST API: set {uuid}'s whitelist expiry to now + {durationMs}ms"
+rest-api-player-temp-extended: "REST API: extended {uuid}'s whitelist expiry by {durationMs}ms"
 
 errors:
   unauthorized: "Unauthorized"

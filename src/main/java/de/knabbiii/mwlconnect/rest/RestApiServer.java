@@ -39,6 +39,8 @@ public class RestApiServer {
         app.get("/api/whitelist/status", controller::getStatus);
         app.post("/api/whitelist/status", controller::setStatus);
         app.get("/api/whitelist/{uuid}/check", controller::check);
+        app.post("/api/whitelist/{uuid}/set-temp", controller::setTemp);
+        app.post("/api/whitelist/{uuid}/extend-temp", controller::extendTemp);
         app.get("/api/whitelist/{uuid}", controller::getOne);
         app.delete("/api/whitelist/{uuid}", controller::remove);
         app.get("/api/whitelist", controller::getAll);
