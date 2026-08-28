@@ -35,33 +35,87 @@ public class SetupListener extends ListenerAdapter {
     }
 
     private Container buildSetupContainer() {
+        return buildSetupContainer(null);
+    }
+
+    private Container buildSetupContainer(String guildID) {
+        boolean logSet = isChannelSet(guildID, "LogChannel");
+        boolean appSet = isChannelSet(guildID, "ApplicationChannel");
+        boolean reviewSet = isChannelSet(guildID, "ReviewChannel");
+
+        Button logButton = logSet
+                ? Button.success("setupLogChannel", "Log Channel")
+                : Button.primary("setupLogChannel", "Log Channel");
+
+        Button appButton = appSet
+                ? Button.success("setupBewerbungsChannel", "Application Channel")
+                : Button.primary("setupBewerbungsChannel", "Application Channel");
+
+        Button reviewButton = reviewSet
+                ? Button.success("setupReviewChannel", "Review Channel")
+                : Button.primary("setupReviewChannel", "Review Channel");
+
         return Container.of(
                 TextDisplay.of("**Setup-Menu**"),
                 Separator.createDivider(Separator.Spacing.SMALL),
 
                 Section.of(
-                        Button.primary("setupLogChannel", "Log Channel"),
+                        logButton,
                         TextDisplay.of("**Log-Channel**")
                 ),
 
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(
-                        Button.primary("setupBewerbungsChannel", "Application Channel"),
+                        appButton,
                         TextDisplay.of("**Bewerbungs-Channel**")
                 ),
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(
-                        Button.primary("setupReviewChannel", "Review Channel"),
+                        reviewButton,
                         TextDisplay.of("**Review-Channel**")
                 ),
                 ActionRow.of(Button.danger("closeSetup", "Close"))
         );
     }
 
+    public boolean isChannelSet(String guildID, String channelType) {
+        JsonObject guildEntry = getGuildChannelConfig(guildID);
+        if (guildEntry == null || !guildEntry.has(channelType)) {
+            return false;
+        }
+        JsonElement element = guildEntry.get(channelType);
+        return !element.isJsonNull() && !element.getAsString().trim().isEmpty();
+    }
+
+    private JsonObject getGuildChannelConfig(String guildID) {
+        if (guildID == null || guildID.isBlank()) {
+            return null;
+        }
+        checkForJSON();
+        File file = getJSONFile();
+        try (FileReader reader = new FileReader(file)) {
+            JsonElement parsed = JsonParser.parseReader(reader);
+            if (parsed.isJsonArray()) {
+                for (JsonElement element : parsed.getAsJsonArray()) {
+                    if (element.isJsonObject()) {
+                        JsonObject obj = element.getAsJsonObject();
+                        if (obj.has("guildID") && obj.get("guildID").getAsString().equals(guildID)) {
+                            return obj;
+                        }
+                    }
+                }
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
     @Override
     public void onSlashCommandInteraction(@NonNull SlashCommandInteractionEvent e) {
         if (e.getName().equals("setup")) {
-            e.replyComponents(buildSetupContainer())
+            String guildID = e.getGuild() != null ? e.getGuild().getId() : null;
+            e.replyComponents(buildSetupContainer(guildID))
                     .setEphemeral(true)
                     .useComponentsV2(true)
                     .queue();
@@ -125,9 +179,10 @@ public class SetupListener extends ListenerAdapter {
 
     private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType) {
         String channelID = e.getValues().get(0).getId();
-        insertChannelInfo(channelID, Objects.requireNonNull(e.getGuild()).getId(), channelType);
+        String guildID = Objects.requireNonNull(e.getGuild()).getId();
+        insertChannelInfo(channelID, guildID, channelType);
 
-        e.editComponents(buildSetupContainer())
+        e.editComponents(buildSetupContainer(guildID))
                 .useComponentsV2(true)
                 .queue();
     }
@@ -191,6 +246,8 @@ public class SetupListener extends ListenerAdapter {
             e.printStackTrace();
         }
     }
+
+
 
     private File getJSONFile() {
         return new File(MWLConnect.getPlugin(MWLConnect.class).getDataFolder(), "channels.json");
