@@ -7,7 +7,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.security.SecureRandom;
+import java.util.Base64;
+
 public class MWLConnect extends JavaPlugin {
+
+    private static final String DEFAULT_TOKEN = "changeme";
 
     private WhitelistAPI whitelistApi;
     private RestApiServer restApiServer;
@@ -27,6 +32,7 @@ public class MWLConnect extends JavaPlugin {
 
         saveDefaultConfig();
         reloadConfig();
+        ensureRestApiToken();
 
         RestApiConfig restApiConfig = new RestApiConfig(getConfig());
         if (restApiConfig.isEnabled()) {
@@ -44,5 +50,22 @@ public class MWLConnect extends JavaPlugin {
 
     public WhitelistAPI getWhitelistApi() {
         return whitelistApi;
+    }
+
+    private void ensureRestApiToken() {
+        String token = getConfig().getString("rest-api.token", DEFAULT_TOKEN);
+        if (token != null && !token.isBlank() && !token.equals(DEFAULT_TOKEN)) {
+            return;
+        }
+
+        byte[] randomBytes = new byte[32];
+        new SecureRandom().nextBytes(randomBytes);
+        String generatedToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+
+        getConfig().set("rest-api.token", generatedToken);
+        saveConfig();
+
+        getLogger().warning("Kein REST-API-Token gesetzt, es wurde automatisch einer generiert.");
+        getLogger().warning("Token (steht auch in config.yml unter rest-api.token): " + generatedToken);
     }
 }
