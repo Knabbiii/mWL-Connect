@@ -10,7 +10,7 @@ public class RestApiConfig {
 
     public RestApiConfig(FileConfiguration config) {
         this.enabled = config.getBoolean("rest-api.enabled", true);
-        this.port = config.getInt("rest-api.port", 18000);
+        this.port = config.getInt("rest-api.port", 8150);
         this.token = config.getString("rest-api.token", "GENERATED_ON_FIRST_START");
     }
 
