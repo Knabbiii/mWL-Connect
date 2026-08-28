@@ -29,11 +29,6 @@ public class Messages {
         }
     }
 
-    /**
-     * Older installs keep whatever messages.yml they already have on disk (saveResource never
-     * overwrites it), so keys added by later plugin versions would otherwise silently be missing.
-     * Copies over only the keys the on-disk file doesn't already have.
-     */
     private boolean mergeMissingDefaults(JavaPlugin plugin, File file) {
         try (InputStream resource = plugin.getResource("messages.yml")) {
             if (resource == null) {
