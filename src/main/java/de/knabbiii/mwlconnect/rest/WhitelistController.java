@@ -6,6 +6,7 @@ import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.config.RestApiConfig;
 import de.knabbiii.mwlconnect.rest.dto.AddPlayerRequest;
+import de.knabbiii.mwlconnect.rest.dto.DurationRequest;
 import de.knabbiii.mwlconnect.rest.dto.ErrorResponse;
 import org.bukkit.Bukkit;
 
@@ -89,6 +90,38 @@ public class WhitelistController {
             if (removed) {
                 logIfEnabled(messages.get("rest-api-player-removed", "uuid", uuid.toString()));
                 ctx.status(200).json(new SuccessResponse(true));
+            } else {
+                ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
+            }
+        });
+    }
+
+    public void setTemp(Context ctx) {
+        UUID uuid = parseUuid(ctx);
+        if (uuid == null) return;
+
+        DurationRequest body = ctx.bodyAsClass(DurationRequest.class);
+
+        onMainThread(ctx, () -> api.setPlayerTemp(uuid, body.durationMs()), success -> {
+            if (success) {
+                logIfEnabled(messages.get("rest-api-player-temp-set", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
+                ctx.json(new SuccessResponse(true));
+            } else {
+                ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
+            }
+        });
+    }
+
+    public void extendTemp(Context ctx) {
+        UUID uuid = parseUuid(ctx);
+        if (uuid == null) return;
+
+        DurationRequest body = ctx.bodyAsClass(DurationRequest.class);
+
+        onMainThread(ctx, () -> api.extendPlayerTemp(uuid, body.durationMs()), success -> {
+            if (success) {
+                logIfEnabled(messages.get("rest-api-player-temp-extended", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
+                ctx.json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
             }

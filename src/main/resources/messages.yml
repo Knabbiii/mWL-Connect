@@ -12,11 +12,14 @@ plugin-not-found: "[mWL-Connect] mWL-Updated was not found! Disabling mWL-Connec
 
 token-generated: "[mWL-Connect] No REST API token was set, generated one automatically and saved it to config.yml (rest-api.token)."
 
+
 rest-api-started: "[mWL-Connect] mWL-Connect REST API is running on port {port}"
 rest-api-player-added: "[mWL-Connect] REST API: added {name} ({uuid}) to the whitelist"
 rest-api-player-added-temp: "[mWL-Connect] REST API: added {name} ({uuid}) to the whitelist for {durationMs}ms"
 rest-api-player-removed: "[mWL-Connect] REST API: removed {uuid} from the whitelist"
 rest-api-status-changed: "[mWL-Connect] REST API: whitelist status set to {enabled}"
+rest-api-player-temp-set: "[mWL-Connect] REST API: set {uuid}'s whitelist expiry to now + {durationMs}ms"
+rest-api-player-temp-extended: "[mWL-Connect] REST API: extended {uuid}'s whitelist expiry by {durationMs}ms"
 
 errors:
   unauthorized: "[mWL-Connect] Unauthorized"
