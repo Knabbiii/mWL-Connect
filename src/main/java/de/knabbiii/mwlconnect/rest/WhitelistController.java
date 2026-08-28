@@ -103,11 +103,6 @@ public class WhitelistController {
         }
     }
 
-    /**
-     * The Bukkit API may only be touched from the main thread, but Javalin calls handlers on
-     * its own worker threads -- so hop back to the main thread first, then send the response
-     * asynchronously through Javalin's ctx.future().
-     */
     private <T> void onMainThread(Context ctx, Supplier<T> action, Consumer<T> onResult) {
         CompletableFuture<T> future = new CompletableFuture<>();
         Bukkit.getScheduler().runTask(plugin, () -> future.complete(action.get()));
