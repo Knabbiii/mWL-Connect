@@ -6,4 +6,4 @@ rest-api:
 discord:
   enabled: false
   token: ""
-  guild-id: ""
+  guildID: ""

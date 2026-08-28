@@ -3,6 +3,7 @@ discord:
     not_or_invalid_token: "[mWL-Connect] Token is null or empty!"
     init_error: "[mWL-Connect] Error while initializing Discord Bot"
     shutdown: "[mWL-Connect] Bot has been shutdown."
+    guild_not_found: "[mWL-Connect] Could not find the configured Discord guild, slash commands were not registered."
   setupMenu:
     logChannelMsg: "Please select a log channel."
     applicationChannelMsg: "Please select a application channel."

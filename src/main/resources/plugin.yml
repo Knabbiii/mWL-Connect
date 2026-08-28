@@ -1,8 +1,8 @@
 name: mWL-Connect
 version: 1.0.0
 main: de.knabbiii.mwlconnect.MWLConnect
-api-version: '1.21'
+api-version: '1.18'
 load: STARTUP
 authors: [ Knabbiii, pinguDevelopment ]
 description: REST API & Discord addon for mWL-Updated
-depend: [ mWL-Updated ]
+depend: [ mWL ]

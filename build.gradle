@@ -16,29 +16,30 @@ repositories {
 }
 
 dependencies {
-    compileOnly "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT"
+    compileOnly "io.papermc.paper:paper-api:1.18.2-R0.1-SNAPSHOT"
 
     // WhitelistAPI classes from mWL-Updated -- drop the jar here (not checked into the repo)
     compileOnly files('libs/mWL-Updated.jar')
     implementation("net.dv8tion:JDA:6.5.0")
     implementation 'io.javalin:javalin:6.3.0'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+    compileOnly 'org.jspecify:jspecify:1.0.0'
 }
 
 java {
-    def javaVersion = JavaVersion.toVersion(21)
+    def javaVersion = JavaVersion.toVersion(17)
     sourceCompatibility = javaVersion
     targetCompatibility = javaVersion
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release.set(21)
+    options.release.set(17)
 }
 
 tasks {
     runServer {
-        minecraftVersion("1.21.4")
+        minecraftVersion("1.18.2")
     }
     jar {
         archiveBaseName.set('mWL-Connect')

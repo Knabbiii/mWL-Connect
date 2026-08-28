@@ -13,24 +13,24 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 public class MWLConnect extends JavaPlugin {
+
     private static final String DEFAULT_TOKEN = "GENERATED_ON_FIRST_START";
-    private final Messages messages = new Messages(this);
-    DCBot bot = new DCBot(messages);
+
     private WhitelistAPI whitelistApi;
     private RestApiServer restApiServer;
-
+    private Messages messages;
+    private DCBot bot;
 
     @Override
     public void onEnable() {
-        if(getConfig().getBoolean("discord.enabled")) {
-            initDiscordBot();
-        }
+
+        messages = new Messages(this);
+        bot = new DCBot(messages);
 
         RegisteredServiceProvider<WhitelistAPI> provider =
                 Bukkit.getServicesManager().getRegistration(WhitelistAPI.class);
 
         if (provider == null) {
-            getLogger().severe("mWL-Updated wurde nicht gefunden! mWL-Connect wird deaktiviert.");
             getLogger().severe(messages.get("plugin-not-found"));
             getServer().getPluginManager().disablePlugin(this);
             return;
@@ -41,6 +41,7 @@ public class MWLConnect extends JavaPlugin {
         saveDefaultConfig();
         reloadConfig();
         ensureRestApiToken();
+        initDiscordBot();
 
         RestApiConfig restApiConfig = new RestApiConfig(getConfig());
         if (restApiConfig.isEnabled()) {
@@ -51,7 +52,9 @@ public class MWLConnect extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        DCBot.getInstance().shutdownBot();
+        if (bot != null) {
+            bot.shutdownBot();
+        }
         if (restApiServer != null) {
             restApiServer.stop();
         }
@@ -62,7 +65,7 @@ public class MWLConnect extends JavaPlugin {
     }
 
     private void initDiscordBot() {
-        bot.initDCBot(getConfig().getString("discord.token"));
+        bot.initDCBot(getConfig().getString("discord.token"), getConfig().getString("discord.guildID"));
     }
 
     private void ensureRestApiToken() {

@@ -1,12 +1,16 @@
 package de.knabbiii.mwlconnect.discord.main;
 
-import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.Permission;
+import net.dv8tion.jda.api.entities.Guild;
+import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
+import net.dv8tion.jda.api.interactions.commands.build.Commands;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.cache.CacheFlag;
+import net.dv8tion.jda.api.interactions.InteractionContextType;
 
 import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
@@ -14,20 +18,22 @@ import java.util.logging.Logger;
 
 public class DCBot {
 
-    private static DCBot instance;
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
     private JDA jda;
-    private final SetupListener setupListener = new SetupListener();
+    private String guildID;
+    private final SetupListener setupListener;
     private final Messages messages;
 
     public DCBot(Messages messages) {
         this.messages = messages;
-        instance = this;
+        this.setupListener = new SetupListener(messages);
     }
 
-    public void initDCBot(String token) {
+    public void initDCBot(String token, String guildID) {
+        this.guildID = guildID;
+
         if (token == null || token.trim().isEmpty()) {
-            LOGGER.warning(messages.get("not_or_invalid_token"));
+            LOGGER.warning(messages.get("discord.bot.not_or_invalid_token"));
             return;
         }
 
@@ -48,19 +54,30 @@ public class DCBot {
 
             registerCommands();
         } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, messages.get("init_error"), e);
+            LOGGER.log(Level.SEVERE, messages.get("discord.bot.init_error"), e);
         }
     }
 
 
     private void registerEvents(JDABuilder builder) {
-        // Hier Listener registrieren, z.B. builder.addEventListeners(...)
+        builder.addEventListeners(setupListener);
     }
 
     private void registerCommands() {
-        if (this.jda == null) return;
-        // Hier Slash-Commands registrieren, z.B. this.jda.updateCommands()
-    }
+        if (this.jda == null || guildID == null || guildID.isBlank()) return;
+        
+        Guild guild = jda.getGuildById(guildID);
+        if (guild == null) {
+            LOGGER.warning(messages.get("discord.bot.guild_not_found"));
+            return;
+        }
+
+        guild.updateCommands()
+            .addCommands(Commands.slash("setup", "Open the setup menu")
+                .setContexts(InteractionContextType.GUILD)    
+                .setDefaultPermissions(DefaultMemberPermissions.DISABLED))
+            .queue();
+    }   
 
     public void shutdownBot() {
         if (this.jda != null) {
@@ -75,16 +92,12 @@ public class DCBot {
             } finally {
                 this.jda = null;
             }
-            LOGGER.info(messages.get("shutdown"));
+            LOGGER.info(messages.get("discord.bot.shutdown"));
         }
     }
 
     public JDA getJda() {
         return jda;
-    }
-
-    public static DCBot getInstance() {
-        return instance;
     }
 
 }

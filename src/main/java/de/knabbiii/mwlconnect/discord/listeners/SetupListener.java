@@ -3,6 +3,9 @@ package de.knabbiii.mwlconnect.discord.listeners;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
@@ -20,12 +23,17 @@ import org.jspecify.annotations.NonNull;
 
 import java.io.File;
 import java.io.FileWriter;
+import java.io.FileReader;
 import java.io.IOException;
 import java.util.Objects;
 
 public class SetupListener extends ListenerAdapter {
     Container setupContainer;
-    Messages messages;
+    private final Messages messages;
+
+    public SetupListener(Messages messages) {
+        this.messages = messages;
+    }
 
     @Override
     public void onSlashCommandInteraction(@NonNull SlashCommandInteractionEvent e) {
@@ -66,7 +74,7 @@ public class SetupListener extends ListenerAdapter {
         switch (componentID) {
             case "setupLogChannel" -> {
                 Container logChannelContainer = Container.of(
-                        TextDisplay.of(messages.get("logChannelMsg")),
+                        TextDisplay.of(messages.get("discord.setupMenu.logChannelMsg")),
                         ActionRow.of(EntitySelectMenu.create("chooseLogChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
                 );
 
@@ -77,7 +85,7 @@ public class SetupListener extends ListenerAdapter {
 
             case "setupBewerbungsChannel" -> {
                 Container applicationChannelContainer = Container.of(
-                        TextDisplay.of(messages.get("applicationChannelMsg")),
+                        TextDisplay.of(messages.get("discord.setupMenu.applicationChannelMsg")),
                         ActionRow.of(EntitySelectMenu.create("chooseApplicationChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
                 );
 
@@ -88,7 +96,7 @@ public class SetupListener extends ListenerAdapter {
 
             case "setupReviewChannel" -> {
                 Container reviewChannelContainer = Container.of(
-                        TextDisplay.of(messages.get("reviewChannelMsg")),
+                        TextDisplay.of(messages.get("discord.setupMenu.reviewChannelMsg")),
                         ActionRow.of(EntitySelectMenu.create("chooseReviewChannel", EntitySelectMenu.SelectTarget.CHANNEL).build())
                 );
 
@@ -108,15 +116,15 @@ public class SetupListener extends ListenerAdapter {
     public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
         switch (e.getComponentId()) {
             case "chooseLogChannel" -> {
-                String logChannel = e.getValues().getFirst().getId();
+                String logChannel = e.getValues().get(0).getId();
                 insertChannelInfo(logChannel, Objects.requireNonNull(e.getGuild()).getId(), "LogChannel");
             }
             case "chooseApplicationChannel" -> {
-                String applicationChannel = e.getValues().getFirst().getId();
+                String applicationChannel = e.getValues().get(0).getId();
                 insertChannelInfo(applicationChannel, Objects.requireNonNull(e.getGuild()).getId(), "ApplicationChannel");
             }
             case "chooseReviewChannel" -> {
-                String reviewChannel = e.getValues().getFirst().getId();
+                String reviewChannel = e.getValues().get(0).getId();
                 insertChannelInfo(reviewChannel, Objects.requireNonNull(e.getGuild()).getId(), "ReviewChannel");
             }
         }
@@ -124,19 +132,53 @@ public class SetupListener extends ListenerAdapter {
 
 
     private void insertChannelInfo(String channelID, String guildID, String channelType) {
-        if (checkForJSON()) {
+        checkForJSON();
 
+        File file = getJSONFile();
+        JsonArray guilds;
+
+        try (FileReader reader = new FileReader(file)) {
+            JsonElement parsed = JsonParser.parseReader(reader);
+            guilds = parsed.isJsonArray() ? parsed.getAsJsonArray() : new JsonArray();
+        } catch (IOException e) {
+            guilds = new JsonArray();
         }
-        generateJSON();
+        
+        JsonObject guildEntry = null;
+        for (JsonElement element : guilds) {
+            JsonObject obj = element.getAsJsonObject();
+            if (obj.has("guildID") && obj.get("guildID").getAsString().equals(guildID)) {
+                guildEntry = obj;
+                break;
+            }
+        }
+
+        if (guildEntry == null) {
+            guildEntry = new JsonObject();
+            guildEntry.addProperty("guildID", guildID);
+            guilds.add(guildEntry);
+        }
+
+        guildEntry.addProperty(channelType, channelID);
+
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+        try (FileWriter writer = new FileWriter(file)) {
+            gson.toJson(guilds, writer);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
     }
 
     private boolean checkForJSON() {
         File file = getJSONFile();
+        if (!file.exists()) {
+            generateJSON();
+        }
         return file.exists();
     }
 
     public void generateJSON() {
-        if (checkForJSON()) return;
+        if (getJSONFile().exists()) return;
         Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
         File file = getJSONFile();
