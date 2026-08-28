@@ -18,7 +18,7 @@ repositories {
 dependencies {
     compileOnly "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT"
 
-    // WhitelistAPI-Klassen aus mWL-Updated -- Jar hier reinlegen (nicht im Repo eingecheckt)
+    // WhitelistAPI classes from mWL-Updated -- drop the jar here (not checked into the repo)
     compileOnly files('libs/mWL-Updated.jar')
 
     implementation 'io.javalin:javalin:6.3.0'

@@ -1,6 +1,7 @@
 package de.knabbiii.mwlconnect;
 
 import me.truec0der.mwhitelist.api.WhitelistAPI;
+import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.config.RestApiConfig;
 import de.knabbiii.mwlconnect.rest.RestApiServer;
 import org.bukkit.Bukkit;
@@ -16,14 +17,17 @@ public class MWLConnect extends JavaPlugin {
 
     private WhitelistAPI whitelistApi;
     private RestApiServer restApiServer;
+    private Messages messages;
 
     @Override
     public void onEnable() {
+        messages = new Messages(this);
+
         RegisteredServiceProvider<WhitelistAPI> provider =
                 Bukkit.getServicesManager().getRegistration(WhitelistAPI.class);
 
         if (provider == null) {
-            getLogger().severe("mWL-Updated wurde nicht gefunden! mWL-Connect wird deaktiviert.");
+            getLogger().severe(messages.get("plugin-not-found"));
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
@@ -36,7 +40,7 @@ public class MWLConnect extends JavaPlugin {
 
         RestApiConfig restApiConfig = new RestApiConfig(getConfig());
         if (restApiConfig.isEnabled()) {
-            restApiServer = new RestApiServer(this, whitelistApi, restApiConfig);
+            restApiServer = new RestApiServer(this, whitelistApi, restApiConfig, messages);
             restApiServer.start();
         }
     }
@@ -65,7 +69,7 @@ public class MWLConnect extends JavaPlugin {
         getConfig().set("rest-api.token", generatedToken);
         saveConfig();
 
-        getLogger().warning("Kein REST-API-Token gesetzt, es wurde automatisch einer generiert.");
-        getLogger().warning("Token (steht auch in config.yml unter rest-api.token): " + generatedToken);
+        getLogger().warning(messages.get("token-generated"));
+        getLogger().warning(messages.get("token-generated-value", "token", generatedToken));
     }
 }

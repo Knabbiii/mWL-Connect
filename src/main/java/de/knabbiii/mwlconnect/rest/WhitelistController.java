@@ -3,6 +3,7 @@ package de.knabbiii.mwlconnect.rest;
 import io.javalin.http.Context;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import de.knabbiii.mwlconnect.MWLConnect;
+import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.rest.dto.AddPlayerRequest;
 import de.knabbiii.mwlconnect.rest.dto.ErrorResponse;
 import org.bukkit.Bukkit;
@@ -16,10 +17,12 @@ public class WhitelistController {
 
     private final MWLConnect plugin;
     private final WhitelistAPI api;
+    private final Messages messages;
 
-    public WhitelistController(MWLConnect plugin, WhitelistAPI api) {
+    public WhitelistController(MWLConnect plugin, WhitelistAPI api, Messages messages) {
         this.plugin = plugin;
         this.api = api;
+        this.messages = messages;
     }
 
     public void getAll(Context ctx) {
@@ -34,7 +37,7 @@ public class WhitelistController {
             if (entry.isPresent()) {
                 ctx.json(entry.get());
             } else {
-                ctx.status(404).json(new ErrorResponse("Nicht gefunden"));
+                ctx.status(404).json(new ErrorResponse(messages.get("errors.not-found")));
             }
         });
     }
@@ -53,7 +56,7 @@ public class WhitelistController {
         try {
             uuid = UUID.fromString(body.uuid());
         } catch (Exception e) {
-            ctx.status(400).json(new ErrorResponse("Ungueltige UUID"));
+            ctx.status(400).json(new ErrorResponse(messages.get("errors.invalid-uuid")));
             return;
         }
 
@@ -64,7 +67,7 @@ public class WhitelistController {
             if (added) {
                 ctx.status(201).json(new SuccessResponse(true));
             } else {
-                ctx.status(409).json(new ErrorResponse("Bereits gelistet oder Event abgebrochen"));
+                ctx.status(409).json(new ErrorResponse(messages.get("errors.already-whitelisted")));
             }
         });
     }
@@ -77,7 +80,7 @@ public class WhitelistController {
             if (removed) {
                 ctx.status(200).json(new SuccessResponse(true));
             } else {
-                ctx.status(404).json(new ErrorResponse("Nicht gelistet oder Event abgebrochen"));
+                ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
             }
         });
     }
@@ -95,15 +98,15 @@ public class WhitelistController {
         try {
             return UUID.fromString(ctx.pathParam("uuid"));
         } catch (Exception e) {
-            ctx.status(400).json(new ErrorResponse("Ungueltige UUID"));
+            ctx.status(400).json(new ErrorResponse(messages.get("errors.invalid-uuid")));
             return null;
         }
     }
 
     /**
-     * Bukkit-API darf nur auf dem Main-Thread angefasst werden, Javalin ruft die Handler aber
-     * auf eigenen Worker-Threads auf -- also erst zurueck auf den Main-Thread, dann die Antwort
-     * asynchron ueber Javalin's ctx.future() rausschicken.
+     * The Bukkit API may only be touched from the main thread, but Javalin calls handlers on
+     * its own worker threads -- so hop back to the main thread first, then send the response
+     * asynchronously through Javalin's ctx.future().
      */
     private <T> void onMainThread(Context ctx, Supplier<T> action, Consumer<T> onResult) {
         CompletableFuture<T> future = new CompletableFuture<>();

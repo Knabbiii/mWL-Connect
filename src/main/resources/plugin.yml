@@ -4,5 +4,5 @@ main: de.knabbiii.mwlconnect.MWLConnect
 api-version: '1.21'
 load: STARTUP
 authors: [ Knabbiii, pinguDevelopment ]
-description: REST API & Discord Addon fuer mWL-Updated
+description: REST API & Discord addon for mWL-Updated
 depend: [ mWL-Updated ]

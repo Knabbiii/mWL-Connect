@@ -1,7 +1,7 @@
 rest-api:
   enabled: true
   port: 8150
-  token: "GENERATED_ON_FIRST_START" # wird beim ersten Start automatisch durch einen zufaelligen Token ersetzt
+  token: "GENERATED_ON_FIRST_START" # automatically replaced with a random token on first start
 
 discord:
   enabled: false
