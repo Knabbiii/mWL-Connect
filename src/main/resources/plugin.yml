@@ -3,6 +3,6 @@ version: 1.0.0
 main: de.knabbiii.mwlconnect.MWLConnect
 api-version: '1.21'
 load: STARTUP
-authors: [ TRUEC0DER ]
-description: REST API & Discord Addon fuer mWL-Updated
+authors: [ Knabbiii, pinguDevelopment ]
+description: REST API & Discord addon for mWL-Updated
 depend: [ mWL-Updated ]

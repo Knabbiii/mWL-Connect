@@ -7,3 +7,15 @@ discord:
     logChannelMsg: "Please select a log channel."
     applicationChannelMsg: "Please select a application channel."
     reviewChannelMsg: "Please select a review channel."
+plugin-not-found: "mWL-Updated was not found! Disabling mWL-Connect."
+
+token-generated: "No REST API token was set, generated one automatically and saved it to config.yml (rest-api.token)."
+
+rest-api-started: "mWL-Connect REST API is running on port {port}"
+
+errors:
+  unauthorized: "Unauthorized"
+  not-found: "Not found"
+  invalid-uuid: "Invalid UUID"
+  already-whitelisted: "Already whitelisted or event was cancelled"
+  not-whitelisted: "Not whitelisted or event was cancelled"

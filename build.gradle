@@ -4,7 +4,7 @@ plugins {
     id 'java'
 }
 
-group = 'me.truec0der'
+group = 'de.knabbiii'
 version = '1.0.0'
 
 repositories {
@@ -18,9 +18,11 @@ repositories {
 dependencies {
     compileOnly "io.papermc.paper:paper-api:1.21.4-R0.1-SNAPSHOT"
 
-    // WhitelistAPI-Klassen aus mWL-Updated -- Jar hier reinlegen (nicht im Repo eingecheckt)
+    // WhitelistAPI classes from mWL-Updated -- drop the jar here (not checked into the repo)
     compileOnly files('libs/mWL-Updated.jar')
-    implementation("net.dv8tion:JDA:6.5.0")
+
+    implementation 'io.javalin:javalin:6.3.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
 }
 
 java {
@@ -45,6 +47,8 @@ tasks {
 
 shadowJar {
     archiveFileName = "mWL-Connect-${version}.jar"
+    relocate "io.javalin", "mwlconnect.libs.javalin"
+    relocate "com.fasterxml.jackson", "mwlconnect.libs.jackson"
 }
 
 tasks.build {
