@@ -22,7 +22,9 @@ public class MWLConnect extends JavaPlugin {
 
     @Override
     public void onEnable() {
-
+        if(getConfig().getBoolean("discord.enabled")) {
+            initDiscordBot();
+        }
 
         RegisteredServiceProvider<WhitelistAPI> provider =
                 Bukkit.getServicesManager().getRegistration(WhitelistAPI.class);
