@@ -115,19 +115,20 @@ public class SetupListener extends ListenerAdapter {
     @Override
     public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
         switch (e.getComponentId()) {
-            case "chooseLogChannel" -> {
-                String logChannel = e.getValues().get(0).getId();
-                insertChannelInfo(logChannel, Objects.requireNonNull(e.getGuild()).getId(), "LogChannel");
-            }
-            case "chooseApplicationChannel" -> {
-                String applicationChannel = e.getValues().get(0).getId();
-                insertChannelInfo(applicationChannel, Objects.requireNonNull(e.getGuild()).getId(), "ApplicationChannel");
-            }
-            case "chooseReviewChannel" -> {
-                String reviewChannel = e.getValues().get(0).getId();
-                insertChannelInfo(reviewChannel, Objects.requireNonNull(e.getGuild()).getId(), "ReviewChannel");
-            }
+            case "chooseLogChannel" -> handleChannelSelection(e, "LogChannel", "Log channel");
+            case "chooseApplicationChannel" -> handleChannelSelection(e, "ApplicationChannel", "Application channel");
+            case "chooseReviewChannel" -> handleChannelSelection(e, "ReviewChannel", "Review channel");
         }
+    }
+
+    private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType, String label) {
+        String channelID = e.getValues().get(0).getId();
+        insertChannelInfo(channelID, Objects.requireNonNull(e.getGuild()).getId(), channelType);
+
+        Container confirmation = Container.of(TextDisplay.of(label + " set to <#" + channelID + ">"));
+        e.editComponents(confirmation)
+                .useComponentsV2(true)
+                .queue();
     }
 
 
