@@ -70,6 +70,5 @@ public class MWLConnect extends JavaPlugin {
         saveConfig();
 
         getLogger().warning(messages.get("token-generated"));
-        getLogger().warning(messages.get("token-generated-value", "token", generatedToken));
     }
 }

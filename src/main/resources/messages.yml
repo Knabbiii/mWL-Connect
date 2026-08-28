@@ -1,7 +1,6 @@
 plugin-not-found: "mWL-Updated was not found! Disabling mWL-Connect."
 
-token-generated: "No REST API token was set, generated one automatically."
-token-generated-value: "Token (also stored in config.yml under rest-api.token): {token}"
+token-generated: "No REST API token was set, generated one automatically and saved it to config.yml (rest-api.token)."
 
 rest-api-started: "mWL-Connect REST API is running on port {port}"
 
