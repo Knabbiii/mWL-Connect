@@ -1,6 +1,6 @@
 rest-api:
   enabled: true
-  port: 8080
+  port: 47823 # bewusst kein 8080/8100/8123 o.ae. -- das sind die ueblichen Defaults anderer Plugins (Dynmap, BlueMap, ...) und kollidieren gerne
   token: "GENERATED_ON_FIRST_START" # wird beim ersten Start automatisch durch einen zufaelligen Token ersetzt
 
 discord:
