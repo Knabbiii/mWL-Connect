@@ -28,38 +28,40 @@ import java.io.IOException;
 import java.util.Objects;
 
 public class SetupListener extends ListenerAdapter {
-    Container setupContainer;
     private final Messages messages;
 
     public SetupListener(Messages messages) {
         this.messages = messages;
     }
 
+    private Container buildSetupContainer() {
+        return Container.of(
+                TextDisplay.of("**Setup-Menu**"),
+                Separator.createDivider(Separator.Spacing.SMALL),
+
+                Section.of(
+                        Button.primary("setupLogChannel", "Log Channel"),
+                        TextDisplay.of("**Log-Channel**")
+                ),
+
+                Separator.createDivider(Separator.Spacing.SMALL),
+                Section.of(
+                        Button.primary("setupBewerbungsChannel", "Application Channel"),
+                        TextDisplay.of("**Bewerbungs-Channel**")
+                ),
+                Separator.createDivider(Separator.Spacing.SMALL),
+                Section.of(
+                        Button.primary("setupReviewChannel", "Review Channel"),
+                        TextDisplay.of("**Review-Channel**")
+                ),
+                ActionRow.of(Button.danger("closeSetup", "Close"))
+        );
+    }
+
     @Override
     public void onSlashCommandInteraction(@NonNull SlashCommandInteractionEvent e) {
         if (e.getName().equals("setup")) {
-            setupContainer = Container.of(
-                    TextDisplay.of("**Setup-Menu**"),
-                    Separator.createDivider(Separator.Spacing.SMALL),
-
-                    Section.of(
-                            Button.primary("setupLogChannel", "Log Channel"),
-                            TextDisplay.of("**Log-Channel**")
-                    ),
-
-                    Separator.createDivider(Separator.Spacing.SMALL),
-                    Section.of(
-                            Button.primary("setupBewerbungsChannel", "Application Channel"),
-                            TextDisplay.of("**Bewerbungs-Channel**")
-                    ),
-                    Separator.createDivider(Separator.Spacing.SMALL),
-                    Section.of(
-                            Button.primary("setupReviewChannel", "Review Channel"),
-                            TextDisplay.of("**Review-Channel**")
-                    ),
-                    ActionRow.of(Button.danger("closeSetup", "Close"))
-            );
-            e.replyComponents(setupContainer)
+            e.replyComponents(buildSetupContainer())
                     .setEphemeral(true)
                     .useComponentsV2(true)
                     .queue();
@@ -115,18 +117,17 @@ public class SetupListener extends ListenerAdapter {
     @Override
     public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
         switch (e.getComponentId()) {
-            case "chooseLogChannel" -> handleChannelSelection(e, "LogChannel", "Log channel");
-            case "chooseApplicationChannel" -> handleChannelSelection(e, "ApplicationChannel", "Application channel");
-            case "chooseReviewChannel" -> handleChannelSelection(e, "ReviewChannel", "Review channel");
+            case "chooseLogChannel" -> handleChannelSelection(e, "LogChannel");
+            case "chooseApplicationChannel" -> handleChannelSelection(e, "ApplicationChannel");
+            case "chooseReviewChannel" -> handleChannelSelection(e, "ReviewChannel");
         }
     }
 
-    private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType, String label) {
+    private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType) {
         String channelID = e.getValues().get(0).getId();
         insertChannelInfo(channelID, Objects.requireNonNull(e.getGuild()).getId(), channelType);
 
-        Container confirmation = Container.of(TextDisplay.of(label + " set to <#" + channelID + ">"));
-        e.editComponents(confirmation)
+        e.editComponents(buildSetupContainer())
                 .useComponentsV2(true)
                 .queue();
     }
