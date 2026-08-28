@@ -47,7 +47,7 @@ public class RestApiServer {
         app.post("/api/whitelist", controller::add);
 
         app.start(config.getPort());
-        plugin.getLogger().info(messages.get("rest-api-started", "port", String.valueOf(config.getPort())));
+        plugin.getLogger().info(messages.get("[mWL-Connect] rest-api-started", "port", String.valueOf(config.getPort())));
     }
 
     public void stop() {

@@ -73,7 +73,7 @@ public class WhitelistController {
                     logIfEnabled(messages.get("rest-api-player-added-temp",
                             "name", body.name(), "uuid", finalUuid.toString(), "durationMs", String.valueOf(body.durationMs())));
                 } else {
-                    logIfEnabled(messages.get("rest-api-player-added", "name", body.name(), "uuid", finalUuid.toString()));
+                    logIfEnabled(messages.get("[mWL-Connect] rest-api-player-added", "name", body.name(), "uuid", finalUuid.toString()));
                 }
                 ctx.status(201).json(new SuccessResponse(true));
             } else {
@@ -88,7 +88,7 @@ public class WhitelistController {
 
         onMainThread(ctx, () -> api.removePlayer(uuid), removed -> {
             if (removed) {
-                logIfEnabled(messages.get("rest-api-player-removed", "uuid", uuid.toString()));
+                logIfEnabled(messages.get("[mWL-Connect] rest-api-player-removed", "uuid", uuid.toString()));
                 ctx.status(200).json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
@@ -104,7 +104,7 @@ public class WhitelistController {
 
         onMainThread(ctx, () -> api.setPlayerTemp(uuid, body.durationMs()), success -> {
             if (success) {
-                logIfEnabled(messages.get("rest-api-player-temp-set", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
+                logIfEnabled(messages.get("[mWL-Connect] rest-api-player-temp-set", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
                 ctx.json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
@@ -120,7 +120,7 @@ public class WhitelistController {
 
         onMainThread(ctx, () -> api.extendPlayerTemp(uuid, body.durationMs()), success -> {
             if (success) {
-                logIfEnabled(messages.get("rest-api-player-temp-extended", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
+                logIfEnabled(messages.get("[mWL-Connect] rest-api-player-temp-extended", "uuid", uuid.toString(), "durationMs", String.valueOf(body.durationMs())));
                 ctx.json(new SuccessResponse(true));
             } else {
                 ctx.status(404).json(new ErrorResponse(messages.get("errors.not-whitelisted")));
@@ -135,7 +135,7 @@ public class WhitelistController {
     public void setStatus(Context ctx) {
         StatusRequest body = ctx.bodyAsClass(StatusRequest.class);
         onMainThread(ctx, () -> api.setWhitelistEnabled(body.enabled()), ignored -> {
-            logIfEnabled(messages.get("rest-api-status-changed", "enabled", String.valueOf(body.enabled())));
+            logIfEnabled(messages.get("[mWL-Connect] rest-api-status-changed", "enabled", String.valueOf(body.enabled())));
             ctx.json(new StatusResponse(body.enabled()));
         });
     }
