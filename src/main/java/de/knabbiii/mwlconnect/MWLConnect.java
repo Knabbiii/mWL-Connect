@@ -1,8 +1,8 @@
-package me.truec0der.mwlconnect;
+package de.knabbiii.mwlconnect;
 
 import me.truec0der.mwhitelist.api.WhitelistAPI;
-import me.truec0der.mwlconnect.config.RestApiConfig;
-import me.truec0der.mwlconnect.rest.RestApiServer;
+import de.knabbiii.mwlconnect.config.RestApiConfig;
+import de.knabbiii.mwlconnect.rest.RestApiServer;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.RegisteredServiceProvider;
 import org.bukkit.plugin.java.JavaPlugin;

@@ -1,9 +1,9 @@
-package me.truec0der.mwlconnect.rest;
+package de.knabbiii.mwlconnect.rest;
 
 import io.javalin.Javalin;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
-import me.truec0der.mwlconnect.MWLConnect;
-import me.truec0der.mwlconnect.config.RestApiConfig;
+import de.knabbiii.mwlconnect.MWLConnect;
+import de.knabbiii.mwlconnect.config.RestApiConfig;
 
 public class RestApiServer {
 

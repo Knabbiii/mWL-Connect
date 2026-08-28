@@ -1,10 +1,10 @@
-package me.truec0der.mwlconnect.rest;
+package de.knabbiii.mwlconnect.rest;
 
 import io.javalin.http.Context;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.api.WhitelistEntry;
-import me.truec0der.mwlconnect.MWLConnect;
-import me.truec0der.mwlconnect.rest.dto.AddPlayerRequest;
+import de.knabbiii.mwlconnect.MWLConnect;
+import de.knabbiii.mwlconnect.rest.dto.AddPlayerRequest;
 import org.bukkit.Bukkit;
 
 import java.util.List;

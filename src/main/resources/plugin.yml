@@ -1,8 +1,8 @@
 name: mWL-Connect
 version: 1.0.0
-main: me.truec0der.mwlconnect.MWLConnect
+main: de.knabbiii.mwlconnect.MWLConnect
 api-version: '1.21'
 load: STARTUP
-authors: [ TRUEC0DER ]
+authors: [ Knabbiii, pinguDevelopment ]
 description: REST API & Discord Addon fuer mWL-Updated
 depend: [ mWL-Updated ]

@@ -1,4 +1,4 @@
-package me.truec0der.mwlconnect.config;
+package de.knabbiii.mwlconnect.config;
 
 import org.bukkit.configuration.file.FileConfiguration;
 
