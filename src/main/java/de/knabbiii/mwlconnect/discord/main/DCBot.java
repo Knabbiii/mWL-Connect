@@ -1,13 +1,20 @@
 package de.knabbiii.mwlconnect.discord.main;
 
+import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.discord.listeners.InfoListener;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
+import de.knabbiii.mwlconnect.discord.listeners.WhitelistAutocompleteListener;
+import de.knabbiii.mwlconnect.discord.listeners.WhitelistListener;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.interactions.InteractionContextType;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
+import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
+import net.dv8tion.jda.api.interactions.commands.build.SubcommandData;
+import net.dv8tion.jda.api.interactions.commands.build.SubcommandGroupData;
 import net.dv8tion.jda.api.requests.GatewayIntent;
 import net.dv8tion.jda.api.utils.cache.CacheFlag;
 
@@ -19,6 +26,10 @@ public class DCBot {
 
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
     private final SetupListener setupListener;
+    private final InfoListener infoListener;
+    private final WhitelistListener whitelistListener;
+    private final WhitelistAutocompleteListener whitelistAutocompleteListener;
+
     private final Messages messages;
     private JDA jda;
     private String guildID;
@@ -26,6 +37,9 @@ public class DCBot {
     public DCBot(Messages messages) {
         this.messages = messages;
         this.setupListener = new SetupListener(messages);
+        this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
+        this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
+        this.whitelistAutocompleteListener = new WhitelistAutocompleteListener(MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
     }
 
     public void initDCBot(String token, String guildID) {
@@ -64,6 +78,9 @@ public class DCBot {
 
     private void registerEvents(JDABuilder builder) {
         builder.addEventListeners(setupListener);
+        builder.addEventListeners(whitelistListener);
+        builder.addEventListeners(whitelistAutocompleteListener);
+        builder.addEventListeners(infoListener);
     }
 
     private void registerCommands() {
@@ -77,10 +94,58 @@ public class DCBot {
 
         guild.updateCommands()
                 .addCommands(
+                        //Setup Command
                         Commands.slash("setup", "Open the setup menu")
                                 .setContexts(InteractionContextType.GUILD)
-                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED))
-                .queue();
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        // Info Command
+                        Commands.slash("info", "Shows the current configuration")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        // Whitelist Commands grouped under /whitelist user
+                        Commands.slash("whitelist", "Whitelist Players via Command")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
+                                .addSubcommandGroups(
+                                        new SubcommandGroupData("user", "Manage whitelist entries for a user")
+                                                .addSubcommands(
+                                                        // Adds Player to the Whitelist via Command
+                                                        new SubcommandData("add", "Add a player to the whitelist")
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to whitelist", true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist", false),
+
+                                                        // Removes Player from the Whitelist via Command
+                                                        new SubcommandData("remove", "Remove a player from the whitelist")
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to remove from the whitelist", false)
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true),
+
+                                                        // Adds Player temporarily to the Whitelist via Command
+                                                        new SubcommandData("addtemp", "Add a player to the whitelist temporarily")
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist temporarily", false)
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true)
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true),
+
+                                                        // Sets Player temp Whitelist time via Command
+                                                        new SubcommandData("settemp", "Set a player's temporary whitelist status")
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to set the temporary whitelist status for", true,true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to set the temporary whitelist status for", false)
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true),
+
+                                                        // Extends Player temp Whitelist time via Command
+                                                        new SubcommandData("extendtemp", "Extend a player's temporary whitelist status")
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to extend the temporary whitelist status for", true, true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to extend the temporary whitelist status for", false)
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player's temporary whitelist status should be extended", true),
+
+                                                        // Gets Player Whitelist status via Command
+                                                        new SubcommandData("check", "Get a player's whitelist status")
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to get the temporary whitelist status for", true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to get the temporary whitelist status for", false)
+                                                )
+                                )
+                ).queue();
     }
 
     public void shutdownBot() {
