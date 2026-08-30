@@ -4,6 +4,7 @@ import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.discord.listeners.ApplicationListener;
 import de.knabbiii.mwlconnect.discord.listeners.InfoListener;
+import de.knabbiii.mwlconnect.discord.listeners.ManageListener;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
 import de.knabbiii.mwlconnect.discord.listeners.WhitelistAutocompleteListener;
 import de.knabbiii.mwlconnect.discord.listeners.WhitelistListener;
@@ -28,6 +29,7 @@ public class DCBot {
 
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
     private final SetupListener setupListener;
+    private final ManageListener manageListener;
     private final ApplicationListener applicationListener;
     private final InfoListener infoListener;
     private final WhitelistListener whitelistListener;
@@ -40,6 +42,7 @@ public class DCBot {
     public DCBot(Messages messages, WhitelistAPI whitelistApi) {
         this.messages = messages;
         this.setupListener = new SetupListener(messages);
+        this.manageListener = new ManageListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.applicationListener = new ApplicationListener(messages);
         this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
@@ -82,6 +85,7 @@ public class DCBot {
 
     private void registerEvents(JDABuilder builder) {
         builder.addEventListeners(setupListener);
+        builder.addEventListeners(manageListener);
         builder.addEventListeners(applicationListener);
         builder.addEventListeners(whitelistListener);
         builder.addEventListeners(whitelistAutocompleteListener);
@@ -101,6 +105,10 @@ public class DCBot {
                 .addCommands(
                         //Setup Command
                         Commands.slash("setup", "Open the setup menu")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.slash("manage", "Open the management panel")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 

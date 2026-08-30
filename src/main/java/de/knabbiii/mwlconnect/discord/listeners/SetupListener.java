@@ -14,11 +14,14 @@ import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.components.section.Section;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.components.selections.SelectOption;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.components.separator.Separator;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jspecify.annotations.NonNull;
 
@@ -57,6 +60,20 @@ public class SetupListener extends ListenerAdapter {
                 ? Button.success("setupReviewChannel", "Review Channel")
                 : Button.primary("setupReviewChannel", "Review Channel");
 
+        StringSelectMenu.Builder languageMenuBuilder = StringSelectMenu.create("setupLanguage")
+                .setPlaceholder(messages.get("discord.setupMenu.language_select"));
+        for (String language : messages.getAvailableLanguages()) {
+            String label = switch (language.toLowerCase(java.util.Locale.ROOT)) {
+                case "de" -> "Deutsch";
+                case "en" -> "English";
+                default -> language.toUpperCase(java.util.Locale.ROOT);
+            };
+            SelectOption option = SelectOption.of(label, language)
+                    .withDefault(language.equalsIgnoreCase(messages.getCurrentLanguage()));
+            languageMenuBuilder.addOptions(option);
+        }
+        StringSelectMenu languageMenu = languageMenuBuilder.build();
+
         if (applicationEnabled) {
             return Container.of(
                     TextDisplay.of("**Setup-Menu**"),
@@ -66,6 +83,7 @@ public class SetupListener extends ListenerAdapter {
                     Section.of(appButton, TextDisplay.of("**Bewerbungs-Channel**")),
                     Separator.createDivider(Separator.Spacing.SMALL),
                     Section.of(reviewButton, TextDisplay.of("**Review-Channel**")),
+                    ActionRow.of(languageMenu),
                     ActionRow.of(Button.danger("closeSetup", "Close"))
             );
         }
@@ -74,6 +92,7 @@ public class SetupListener extends ListenerAdapter {
                 TextDisplay.of("**Setup-Menu**"),
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(logButton, TextDisplay.of("**Log-Channel**")),
+                ActionRow.of(languageMenu),
                 ActionRow.of(Button.danger("closeSetup", "Close"))
         );
     }
@@ -211,6 +230,22 @@ public class SetupListener extends ListenerAdapter {
                         .useComponentsV2(true)
                         .queue();
             }
+        }
+    }
+
+    @Override
+    public void onStringSelectInteraction(@NonNull StringSelectInteractionEvent e) {
+        if ("setupLanguage".equals(e.getComponentId())) {
+            String selected = e.getValues().isEmpty() ? "en" : e.getValues().get(0);
+            var config = MWLConnect.getPlugin(MWLConnect.class).getConfig();
+            config.set("discord.language", selected);
+            config.set("language", selected);
+            MWLConnect.getPlugin(MWLConnect.class).saveConfig();
+            messages.reload();
+            e.editComponents(buildSetupContainer(e.getGuild() != null ? e.getGuild().getId() : null))
+                    .useComponentsV2(true)
+                    .queue();
+            return;
         }
     }
 

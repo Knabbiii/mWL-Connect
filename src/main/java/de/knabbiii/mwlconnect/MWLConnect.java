@@ -24,6 +24,8 @@ public class MWLConnect extends JavaPlugin {
 
     @Override
     public void onEnable() {
+        saveDefaultConfig();
+        reloadConfig();
 
         messages = new Messages(this);
 
@@ -38,10 +40,9 @@ public class MWLConnect extends JavaPlugin {
 
         whitelistApi = provider.getProvider();
 
-        bot = new DCBot(messages, whitelistApi);   // whitelistApi jetzt mit übergeben
+        bot = new DCBot(messages, whitelistApi);
 
-        saveDefaultConfig();
-        reloadConfig();
+        messages.reload();
         ensureRestApiToken();
         initDiscordBot();
 
