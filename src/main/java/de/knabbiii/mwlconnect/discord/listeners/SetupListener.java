@@ -40,6 +40,7 @@ public class SetupListener extends ListenerAdapter {
     }
 
     private Container buildSetupContainer(String guildID) {
+        boolean applicationEnabled = MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false);
         boolean logSet = isChannelSet(guildID, "LogChannel");
         boolean appSet = isChannelSet(guildID, "ApplicationChannel");
         boolean reviewSet = isChannelSet(guildID, "ReviewChannel");
@@ -56,25 +57,23 @@ public class SetupListener extends ListenerAdapter {
                 ? Button.success("setupReviewChannel", "Review Channel")
                 : Button.primary("setupReviewChannel", "Review Channel");
 
+        if (applicationEnabled) {
+            return Container.of(
+                    TextDisplay.of("**Setup-Menu**"),
+                    Separator.createDivider(Separator.Spacing.SMALL),
+                    Section.of(logButton, TextDisplay.of("**Log-Channel**")),
+                    Separator.createDivider(Separator.Spacing.SMALL),
+                    Section.of(appButton, TextDisplay.of("**Bewerbungs-Channel**")),
+                    Separator.createDivider(Separator.Spacing.SMALL),
+                    Section.of(reviewButton, TextDisplay.of("**Review-Channel**")),
+                    ActionRow.of(Button.danger("closeSetup", "Close"))
+            );
+        }
+
         return Container.of(
                 TextDisplay.of("**Setup-Menu**"),
                 Separator.createDivider(Separator.Spacing.SMALL),
-
-                Section.of(
-                        logButton,
-                        TextDisplay.of("**Log-Channel**")
-                ),
-
-                Separator.createDivider(Separator.Spacing.SMALL),
-                Section.of(
-                        appButton,
-                        TextDisplay.of("**Bewerbungs-Channel**")
-                ),
-                Separator.createDivider(Separator.Spacing.SMALL),
-                Section.of(
-                        reviewButton,
-                        TextDisplay.of("**Review-Channel**")
-                ),
+                Section.of(logButton, TextDisplay.of("**Log-Channel**")),
                 ActionRow.of(Button.danger("closeSetup", "Close"))
         );
     }
@@ -157,6 +156,11 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupBewerbungsChannel" -> {
+                if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+                    e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
+                    return;
+                }
+
                 EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseApplicationChannel", EntitySelectMenu.SelectTarget.CHANNEL);
                 String currentChannelId = getChannelId(guildID, "ApplicationChannel");
                 if (currentChannelId != null) {
@@ -175,6 +179,11 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupReviewChannel" -> {
+                if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+                    e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
+                    return;
+                }
+
                 EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseReviewChannel", EntitySelectMenu.SelectTarget.CHANNEL);
                 String currentChannelId = getChannelId(guildID, "ReviewChannel");
                 if (currentChannelId != null) {
@@ -207,6 +216,12 @@ public class SetupListener extends ListenerAdapter {
 
     @Override
     public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
+        if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)
+                && ("chooseApplicationChannel".equals(e.getComponentId()) || "chooseReviewChannel".equals(e.getComponentId()))) {
+            e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
+            return;
+        }
+
         switch (e.getComponentId()) {
             case "chooseLogChannel" -> handleChannelSelection(e, "LogChannel");
             case "chooseApplicationChannel" -> handleChannelSelection(e, "ApplicationChannel");
@@ -215,6 +230,13 @@ public class SetupListener extends ListenerAdapter {
     }
 
     private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType) {
+        if ("ApplicationChannel".equals(channelType) || "ReviewChannel".equals(channelType)) {
+            if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+                e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
+                return;
+            }
+        }
+
         String channelID = e.getValues().get(0).getId();
         String guildID = Objects.requireNonNull(e.getGuild()).getId();
         insertChannelInfo(channelID, guildID, channelType);

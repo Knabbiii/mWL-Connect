@@ -8,6 +8,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import me.truec0der.mwhitelist.api.WhitelistAPI;
+import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
@@ -20,6 +22,7 @@ import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEve
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.modals.Modal;
+import org.bukkit.Bukkit;
 import org.jspecify.annotations.NonNull;
 
 import java.awt.Color;
@@ -29,9 +32,11 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 public class ApplicationListener extends ListenerAdapter {
     private static final String MODAL_ID = "application-modal";
+    private static final String REJECT_MODAL_ID = "application-reject-modal";
     private final Messages messages;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
@@ -60,7 +65,11 @@ public class ApplicationListener extends ListenerAdapter {
         }
 
         if (componentId.startsWith("application-reject-")) {
-            handleReviewDecision(e, false);
+            String targetUserId = componentId.substring("application-reject-".length());
+            if (targetUserId.isBlank()) {
+                return;
+            }
+            e.replyModal(buildRejectModal(targetUserId)).queue();
             return;
         }
 
@@ -78,7 +87,13 @@ public class ApplicationListener extends ListenerAdapter {
 
     @Override
     public void onModalInteraction(@NonNull ModalInteractionEvent e) {
-        if (!MODAL_ID.equals(e.getModalId())) {
+        String modalId = e.getModalId();
+        if (modalId != null && modalId.startsWith(REJECT_MODAL_ID + ":")) {
+            handleRejectModal(e);
+            return;
+        }
+
+        if (!MODAL_ID.equals(modalId)) {
             return;
         }
 
@@ -134,7 +149,7 @@ public class ApplicationListener extends ListenerAdapter {
                             Button.success("application-accept-" + userId, messages.get("discord.application.review.accept_button")),
                             Button.danger("application-reject-" + userId, messages.get("discord.application.review.reject_button"))
                     ))
-                    .queue();
+                    .queue(message -> setReviewMessageId(guildId, userId, message.getId()));
         }
     }
 
@@ -161,35 +176,122 @@ public class ApplicationListener extends ListenerAdapter {
     }
 
     private void handleReviewDecision(ButtonInteractionEvent e, boolean accepted) {
-        String[] parts = e.getComponentId().split("-", 3);
-        if (parts.length < 3) {
+        String componentId = e.getComponentId();
+        if (componentId == null || componentId.isBlank()) {
             return;
         }
 
-        String targetUserId = parts[2];
+        String prefix = accepted ? "application-accept-" : "application-reject-";
+        if (!componentId.startsWith(prefix)) {
+            return;
+        }
+
+        String targetUserId = componentId.substring(prefix.length());
+        if (targetUserId.isBlank()) {
+            return;
+        }
+
         if (e.getGuild() == null) {
             return;
         }
 
+        if (!accepted) {
+            e.replyModal(buildRejectModal(targetUserId)).queue();
+            return;
+        }
+
         String guildId = e.getGuild().getId();
-        User target = e.getJDA().getUserById(targetUserId);
-        if (target == null) {
+        e.getJDA().retrieveUserById(targetUserId).queue(
+                target -> {
+                    if (target == null) {
+                        e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue();
+                        return;
+                    }
+
+                    JsonObject app = getApplication(guildId, targetUserId);
+                    String minecraftName = app != null && app.has("minecraftName") ? app.get("minecraftName").getAsString() : target.getName();
+                    acceptApplication(guildId, targetUserId, minecraftName, e.getUser(), target, e);
+                },
+                failure -> e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue()
+        );
+    }
+
+    private void handleRejectModal(@NonNull ModalInteractionEvent e) {
+        String modalId = e.getModalId();
+        if (modalId == null || !modalId.startsWith(REJECT_MODAL_ID + ":")) {
+            return;
+        }
+
+        String targetUserId = modalId.substring((REJECT_MODAL_ID + ":").length());
+        if (targetUserId.isBlank() || e.getGuild() == null) {
+            return;
+        }
+
+        String guildId = e.getGuild().getId();
+        String reason = e.getValue("rejectReason") == null ? "" : e.getValue("rejectReason").getAsString();
+        if (reason != null) {
+            reason = reason.trim();
+        }
+
+        e.getJDA().retrieveUserById(targetUserId).queue(
+                target -> {
+                    if (target == null) {
+                        e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue();
+                        return;
+                    }
+
+                    updateApplicationStatus(guildId, targetUserId, "rejected");
+                    deleteReviewMessage(guildId, targetUserId, e.getJDA());
+
+                    if (reason == null || reason.isBlank()) {
+                        target.openPrivateChannel()
+                                .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm")))
+                                .queue(null, ignored -> {});
+                    } else {
+                        target.openPrivateChannel()
+                                .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm_reason", "reason", reason)))
+                                .queue(null, ignored -> {});
+                    }
+
+                    logApplicationDecision(guildId, e.getUser(), targetUserId, false, reason, e.getJDA());
+                    e.reply(messages.get("discord.application.review.rejected")).setEphemeral(true).queue();
+                },
+                failure -> e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue()
+        );
+    }
+
+    private void acceptApplication(String guildId, String targetUserId, String minecraftName, User reviewer, User target, ButtonInteractionEvent e) {
+        JsonObject app = getApplication(guildId, targetUserId);
+        String name = minecraftName == null || minecraftName.isBlank() ? (app != null && app.has("minecraftName") ? app.get("minecraftName").getAsString() : target.getName()) : minecraftName.trim();
+        if (name == null || name.isBlank()) {
             e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue();
             return;
         }
 
-        updateApplicationStatus(guildId, targetUserId, accepted ? "accepted" : "rejected");
-        String dmMessage = accepted
-                ? messages.get("discord.application.accepted_dm")
-                : messages.get("discord.application.rejected_dm");
+        UUIDUtil.getOnlineUuidAsync(name).whenComplete((uuid, throwable) -> {
+            if (throwable != null || uuid == null) {
+                e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue();
+                logApplicationDecision(guildId, reviewer, targetUserId, false, messages.get("discord.application.review.accept_failed_reason"), e.getJDA());
+                return;
+            }
 
-        target.openPrivateChannel()
-                .flatMap(channel -> channel.sendMessage(dmMessage))
-                .queue(null, ignored -> {});
-
-        e.reply(messages.get(accepted ? "discord.application.review.accepted" : "discord.application.review.rejected"))
-                .setEphemeral(true)
-                .queue();
+            Bukkit.getScheduler().runTask(MWLConnect.getPlugin(MWLConnect.class), () -> {
+                WhitelistAPI whitelistApi = MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi();
+                boolean success = whitelistApi.addPlayer(uuid, name);
+                if (success) {
+                    updateApplicationStatus(guildId, targetUserId, "accepted");
+                    deleteReviewMessage(guildId, targetUserId, e.getJDA());
+                    target.openPrivateChannel()
+                            .flatMap(channel -> channel.sendMessage(messages.get("discord.application.accepted_dm")))
+                            .queue(null, ignored -> {});
+                    logApplicationDecision(guildId, reviewer, targetUserId, true, null, e.getJDA());
+                    e.reply(messages.get("discord.application.review.accepted")).setEphemeral(true).queue();
+                } else {
+                    e.reply(messages.get("discord.application.review.accept_failed")).setEphemeral(true).queue();
+                    logApplicationDecision(guildId, reviewer, targetUserId, false, messages.get("discord.application.review.accept_failed_reason"), e.getJDA());
+                }
+            });
+        });
     }
 
     private Modal buildApplicationModal() {
@@ -226,6 +328,22 @@ public class ApplicationListener extends ListenerAdapter {
                 .build();
     }
 
+    private Modal buildRejectModal(String targetUserId) {
+        return Modal.create(REJECT_MODAL_ID + ":" + targetUserId, messages.get("discord.application.reject_modal.title"))
+                .addComponents(
+                        net.dv8tion.jda.api.components.label.Label.of(
+                                messages.get("discord.application.reject_modal.reason_label"),
+                                TextInput.create("rejectReason", TextInputStyle.PARAGRAPH)
+                                        .setPlaceholder(messages.get("discord.application.reject_modal.reason_placeholder"))
+                                        .setRequired(false)
+                                        .setMinLength(0)
+                                        .setMaxLength(2000)
+                                        .build()
+                        )
+                )
+                .build();
+    }
+
     private EmbedBuilder buildReviewEmbed(User applicant, String minecraftName, int age, String applicationText) {
         return new EmbedBuilder()
                 .setTitle(messages.get("discord.application.review.title"))
@@ -234,8 +352,116 @@ public class ApplicationListener extends ListenerAdapter {
                 .addField(messages.get("discord.application.review.age_field"), String.valueOf(age), true)
                 .addField(messages.get("discord.application.review.minecraft_name_field"), minecraftName, true)
                 .addField(messages.get("discord.application.review.application_field"), applicationText, false)
+                .setThumbnail("https://mc-heads.net/avatar/" + minecraftName + "/128")
                 .setTimestamp(Instant.now())
                 .setFooter(messages.get("discord.application.review.footer"));
+    }
+
+    private void setReviewMessageId(String guildId, String userId, String messageId) {
+        JsonObject root = readStorage();
+        JsonArray guilds = root.getAsJsonArray("guilds");
+        for (JsonElement element : guilds) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject guild = element.getAsJsonObject();
+            if (guild.has("guildId") && guild.get("guildId").getAsString().equals(guildId)) {
+                JsonArray apps = guild.getAsJsonArray("applications");
+                for (JsonElement appElement : apps) {
+                    if (!appElement.isJsonObject()) {
+                        continue;
+                    }
+                    JsonObject app = appElement.getAsJsonObject();
+                    if (app.has("userId") && app.get("userId").getAsString().equals(userId)) {
+                        app.addProperty("reviewMessageId", messageId);
+                        writeStorage(root);
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private JsonObject getApplication(String guildId, String userId) {
+        JsonObject guild = getGuildEntry(guildId);
+        JsonArray list = guild.getAsJsonArray("applications");
+        for (JsonElement element : list) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject app = element.getAsJsonObject();
+            if (app.has("userId") && app.get("userId").getAsString().equals(userId)) {
+                return app;
+            }
+        }
+        return null;
+    }
+
+    private void deleteReviewMessage(String guildId, String userId) {
+        JsonObject app = getApplication(guildId, userId);
+        if (app == null || !app.has("reviewMessageId")) {
+            return;
+        }
+
+        String messageId = app.get("reviewMessageId").getAsString();
+        String channelId = getChannelId(guildId, "ReviewChannel");
+        if (messageId == null || messageId.isBlank() || channelId == null || channelId.isBlank()) {
+            return;
+        }
+
+        TextChannel reviewChannel = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+        var guild = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+
+        if (MWLConnect.getPlugin(MWLConnect.class).getServer() == null) {
+            return;
+        }
+
+        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(MWLConnect.getPlugin(MWLConnect.class), () -> {
+            var jda = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+        });
+    }
+
+    private void logApplicationDecision(String guildId, User reviewer, String targetUserId, boolean accepted, String reason) {
+        String logChannelId = getChannelId(guildId, "LogChannel");
+        if (logChannelId == null || logChannelId.isBlank()) {
+            return;
+        }
+
+        var guild = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+        if (guild == null) {
+            return;
+        }
+
+        JsonObject app = getApplication(guildId, targetUserId);
+        String applicantName = app != null && app.has("minecraftName") ? app.get("minecraftName").getAsString() : "Unknown";
+        String uuidText = "Unknown";
+        if (app != null && app.has("uuid")) {
+            uuidText = app.get("uuid").getAsString();
+        }
+
+        String resultText = accepted ? messages.get("discord.application.log.result_accepted") : messages.get("discord.application.log.result_rejected");
+        String actionText = accepted ? messages.get("discord.application.log.action_accepted") : messages.get("discord.application.log.action_rejected");
+        String reasonText = (reason == null || reason.isBlank()) ? messages.get("discord.application.log.reason_none") : reason;
+
+        EmbedBuilder builder = new EmbedBuilder()
+                .setTitle(accepted ? messages.get("discord.application.log.title_accepted") : messages.get("discord.application.log.title_rejected"))
+                .setColor(accepted ? new Color(26, 235, 113) : new Color(235, 26, 61))
+                .addField(messages.get("discord.application.log.action"), actionText, true)
+                .addField(messages.get("discord.application.log.reviewed_by"), reviewer != null ? reviewer.getAsMention() : messages.get("discord.application.log.unknown"), true)
+                .addField(messages.get("discord.application.log.player"), applicantName, true)
+                .addField(messages.get("discord.application.log.uuid"), uuidText, true)
+                .addField(messages.get("discord.application.log.result"), resultText, true)
+                .addField(messages.get("discord.application.log.reason"), reasonText, false)
+                .setTimestamp(Instant.now());
+
+        if (reviewer != null) {
+            builder.setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128");
+        }
+
+        TextChannel channel = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+        if (channel != null) {
+            channel.sendMessageEmbeds(builder.build()).queue();
+        }
     }
 
     private File getStorageFile() {
