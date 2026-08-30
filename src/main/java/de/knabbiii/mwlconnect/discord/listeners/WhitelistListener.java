@@ -3,6 +3,7 @@ package de.knabbiii.mwlconnect.discord.listeners;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
@@ -11,6 +12,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 public class WhitelistListener extends ListenerAdapter {
     private final Messages messages;
@@ -61,8 +63,10 @@ public class WhitelistListener extends ListenerAdapter {
             runOnMainThread(() -> whitelistApi.addPlayer(uuid, name), success -> {
                 if (success) {
                     e.getHook().editOriginal("Spieler `" + name + "` wurde dauerhaft zur Whitelist hinzugefügt.").queue();
+                    logWhitelistAction(e, "add", name, uuid, true, "dauerhaft");
                 } else {
                     e.getHook().editOriginal("Spieler `" + name + "` konnte nicht zur Whitelist hinzugefügt werden.").queue();
+                    logWhitelistAction(e, "add", name, uuid, false, "dauerhaft");
                 }
             });
             return;
@@ -70,25 +74,50 @@ public class WhitelistListener extends ListenerAdapter {
 
         CompletableFuture<Boolean> addFuture = whitelistApi.addPlayer(name);
         runAsyncAndReplyToDiscord(addFuture,
-                success -> e.getHook().editOriginal(success
-                        ? "Spieler `" + name + "` wurde per Name zur Whitelist hinzugefügt."
-                        : "Spieler `" + name + "` konnte nicht zur Whitelist hinzugefügt werden."),
-                error -> e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`."));
+                success -> {
+                    e.getHook().editOriginal(success
+                                    ? "Spieler `" + name + "` wurde per Name zur Whitelist hinzugefügt."
+                                    : "Spieler `" + name + "` konnte nicht zur Whitelist hinzugefügt werden.")
+                            .queue();
+                    logWhitelistAction(e, "add", name, null, success, "per Name");
+                },
+                error -> {
+                    e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue();
+                    logWhitelistAction(e, "add", name, null, false, "per Name (Fehler: " + error.getMessage() + ")");
+                });
     }
 
     private void handleRemove(@NonNull SlashCommandInteractionEvent e) {
-        UUID uuid = parseUuid(getRequiredString(e, "uuid"), e);
-        if (uuid == null) {
+        String name = getRequiredString(e, "name");
+        OptionMapping uuidOption = e.getOption("uuid");
+
+        if (uuidOption != null) {
+            UUID uuid = parseUuid(uuidOption.getAsString(), e);
+            if (uuid == null) {
+                return;
+            }
+
+            runOnMainThread(() -> whitelistApi.removePlayer(uuid), success -> {
+                if (success) {
+                    e.getHook().editOriginal("UUID `" + uuid + "` wurde von der Whitelist entfernt.").queue();
+                } else {
+                    e.getHook().editOriginal("UUID `" + uuid + "` ist nicht auf der Whitelist.").queue();
+                }
+            });
             return;
         }
 
-        runOnMainThread(() -> whitelistApi.removePlayer(uuid), success -> {
-            if (success) {
-                e.getHook().editOriginal("UUID `" + uuid + "` wurde von der Whitelist entfernt.").queue();
-            } else {
-                e.getHook().editOriginal("UUID `" + uuid + "` ist nicht auf der Whitelist.").queue();
-            }
-        });
+        if (name == null || name.trim().isEmpty()) {
+            e.getHook().editOriginal("Bitte gib einen Spielernamen oder eine UUID an.").queue();
+            return;
+        }
+
+        runAsyncAndReplyToDiscord(whitelistApi.removePlayer(name),
+                success -> e.getHook().editOriginal(success
+                                ? "Spieler `" + name + "` wurde von der Whitelist entfernt."
+                                : "Spieler `" + name + "` ist nicht auf der Whitelist.")
+                        .queue(),
+                error -> e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue());
     }
 
     private void handleAddTemp(@NonNull SlashCommandInteractionEvent e) {
@@ -161,18 +190,36 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private void handleCheck(@NonNull SlashCommandInteractionEvent e) {
-        UUID uuid = parseUuid(getRequiredString(e, "uuid"), e);
-        if (uuid == null) {
+        String name = getRequiredString(e, "name");
+        OptionMapping uuidOption = e.getOption("uuid");
+
+        if (uuidOption != null) {
+            UUID uuid = parseUuid(uuidOption.getAsString(), e);
+            if (uuid == null) {
+                return;
+            }
+
+            runOnMainThread(() -> whitelistApi.isWhitelisted(uuid), whitelisted -> {
+                if (whitelisted) {
+                    e.getHook().editOriginal("UUID `" + uuid + "` ist derzeit auf der Whitelist.").queue();
+                } else {
+                    e.getHook().editOriginal("UUID `" + uuid + "` ist derzeit nicht auf der Whitelist.").queue();
+                }
+            });
             return;
         }
 
-        runOnMainThread(() -> whitelistApi.isWhitelisted(uuid), whitelisted -> {
-            if (whitelisted) {
-                e.getHook().editOriginal("UUID `" + uuid + "` ist derzeit auf der Whitelist.").queue();
-            } else {
-                e.getHook().editOriginal("UUID `" + uuid + "` ist derzeit nicht auf der Whitelist.").queue();
-            }
-        });
+        if (name == null || name.trim().isEmpty()) {
+            e.getHook().editOriginal("Bitte gib einen Spielernamen oder eine UUID an.").queue();
+            return;
+        }
+
+        runAsyncAndReplyToDiscord(whitelistApi.isWhitelisted(name),
+                whitelisted -> e.getHook().editOriginal(whitelisted
+                                ? "Spieler `" + name + "` ist derzeit auf der Whitelist."
+                                : "Spieler `" + name + "` ist derzeit nicht auf der Whitelist.")
+                        .queue(),
+                error -> e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue());
     }
 
     private void runOnMainThread(java.util.function.Supplier<Boolean> action, java.util.function.Consumer<Boolean> onResult) {
@@ -183,7 +230,8 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private <T> void runAsyncAndReplyToDiscord(@NonNull CompletableFuture<T> future, java.util.function.Consumer<T> onSuccess, java.util.function.Consumer<Throwable> onError) {
-        future.whenComplete((result, error) -> {
+        CompletableFuture<T> timeoutFuture = future.orTimeout(15, TimeUnit.SECONDS);
+        timeoutFuture.whenComplete((result, error) -> {
             if (error != null) {
                 onError.accept(error);
                 return;
@@ -193,12 +241,18 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private String getRequiredString(@NonNull SlashCommandInteractionEvent e, @NonNull String optionName) {
-        return e.getOption(optionName) == null ? null : e.getOption(optionName).getAsString();
+        OptionMapping option = e.getOption(optionName);
+        return option == null ? null : option.getAsString();
     }
 
-    private UUID parseUuid(@NonNull String value, @NonNull SlashCommandInteractionEvent e) {
+    private UUID parseUuid(String value, @NonNull SlashCommandInteractionEvent e) {
+        if (value == null || value.trim().isEmpty()) {
+            e.getHook().editOriginal("Bitte gib eine UUID an.").queue();
+            return null;
+        }
+
         try {
-            return UUID.fromString(value);
+            return UUID.fromString(value.trim());
         } catch (IllegalArgumentException ex) {
             e.getHook().editOriginal("Ungültige UUID: `" + value + "`").queue();
             return null;
