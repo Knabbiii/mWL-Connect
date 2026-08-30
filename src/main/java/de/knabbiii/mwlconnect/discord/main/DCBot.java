@@ -6,6 +6,7 @@ import de.knabbiii.mwlconnect.discord.listeners.InfoListener;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
 import de.knabbiii.mwlconnect.discord.listeners.WhitelistAutocompleteListener;
 import de.knabbiii.mwlconnect.discord.listeners.WhitelistListener;
+import me.truec0der.mwhitelist.api.WhitelistAPI;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
 import net.dv8tion.jda.api.entities.Guild;
@@ -34,7 +35,7 @@ public class DCBot {
     private JDA jda;
     private String guildID;
 
-    public DCBot(Messages messages) {
+    public DCBot(Messages messages, WhitelistAPI whitelistApi) {
         this.messages = messages;
         this.setupListener = new SetupListener(messages);
         this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());

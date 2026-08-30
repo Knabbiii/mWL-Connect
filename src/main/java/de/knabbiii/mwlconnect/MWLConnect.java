@@ -21,11 +21,11 @@ public class MWLConnect extends JavaPlugin {
     private Messages messages;
     private DCBot bot;
 
+
     @Override
     public void onEnable() {
 
         messages = new Messages(this);
-        bot = new DCBot(messages);
 
         RegisteredServiceProvider<WhitelistAPI> provider =
                 Bukkit.getServicesManager().getRegistration(WhitelistAPI.class);
@@ -37,6 +37,8 @@ public class MWLConnect extends JavaPlugin {
         }
 
         whitelistApi = provider.getProvider();
+
+        bot = new DCBot(messages, whitelistApi);   // whitelistApi jetzt mit übergeben
 
         saveDefaultConfig();
         reloadConfig();
