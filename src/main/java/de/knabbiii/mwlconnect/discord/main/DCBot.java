@@ -118,26 +118,30 @@ public class DCBot {
 
                                                         // Removes Player from the Whitelist via Command
                                                         new SubcommandData("remove", "Remove a player from the whitelist")
-                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to remove from the whitelist", false)
-                                                                .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true),
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to remove from the whitelist", false),
+
 
                                                         // Adds Player temporarily to the Whitelist via Command
                                                         new SubcommandData("addtemp", "Add a player to the whitelist temporarily")
-                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist temporarily", false)
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true),
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist temporarily", false),
+
 
                                                         // Sets Player temp Whitelist time via Command
                                                         new SubcommandData("settemp", "Set a player's temporary whitelist status")
-                                                                .addOption(OptionType.STRING, "name", "The name of the player to set the temporary whitelist status for", true,true)
-                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to set the temporary whitelist status for", false)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true),
+                                                                .addOption(OptionType.STRING, "name", "The name of the player to set the temporary whitelist status for", true, true)
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to set the temporary whitelist status for", false),
+
 
                                                         // Extends Player temp Whitelist time via Command
                                                         new SubcommandData("extendtemp", "Extend a player's temporary whitelist status")
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to extend the temporary whitelist status for", true, true)
-                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to extend the temporary whitelist status for", false)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player's temporary whitelist status should be extended", true),
+                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player's temporary whitelist status should be extended", true)
+                                                                .addOption(OptionType.STRING, "uuid", "The UUID of the player to extend the temporary whitelist status for", false),
+
 
                                                         // Gets Player Whitelist status via Command
                                                         new SubcommandData("check", "Get a player's whitelist status")

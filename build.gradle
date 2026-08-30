@@ -50,6 +50,7 @@ shadowJar {
     archiveFileName = "mWL-Connect-${version}.jar"
     relocate "io.javalin", "mwlconnect.libs.javalin"
     relocate "com.fasterxml.jackson", "mwlconnect.libs.jackson"
+    relocate "org.eclipse.jetty", "mwlconnect.libs.jetty"
 }
 
 tasks.build {
