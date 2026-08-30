@@ -232,8 +232,10 @@ public class ApplicationListener extends ListenerAdapter {
         if (reason != null) {
             reason = reason.trim();
         }
+        final String finalReason = reason;
+        final var jda = e.getJDA();
 
-        e.getJDA().retrieveUserById(targetUserId).queue(
+        jda.retrieveUserById(targetUserId).queue(
                 target -> {
                     if (target == null) {
                         e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue();
@@ -241,19 +243,19 @@ public class ApplicationListener extends ListenerAdapter {
                     }
 
                     updateApplicationStatus(guildId, targetUserId, "rejected");
-                    deleteReviewMessage(guildId, targetUserId, e.getJDA());
+                    deleteReviewMessage(guildId, targetUserId, jda);
 
-                    if (reason == null || reason.isBlank()) {
+                    if (finalReason == null || finalReason.isBlank()) {
                         target.openPrivateChannel()
                                 .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm")))
                                 .queue(null, ignored -> {});
                     } else {
                         target.openPrivateChannel()
-                                .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm_reason", "reason", reason)))
+                                .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm_reason", "reason", finalReason)))
                                 .queue(null, ignored -> {});
                     }
 
-                    logApplicationDecision(guildId, e.getUser(), targetUserId, false, reason, e.getJDA());
+                    logApplicationDecision(guildId, e.getUser(), targetUserId, false, finalReason, jda);
                     e.reply(messages.get("discord.application.review.rejected")).setEphemeral(true).queue();
                 },
                 failure -> e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue()
@@ -397,7 +399,7 @@ public class ApplicationListener extends ListenerAdapter {
         return null;
     }
 
-    private void deleteReviewMessage(String guildId, String userId) {
+    private void deleteReviewMessage(String guildId, String userId, net.dv8tion.jda.api.JDA jda) {
         JsonObject app = getApplication(guildId, userId);
         if (app == null || !app.has("reviewMessageId")) {
             return;
@@ -405,30 +407,37 @@ public class ApplicationListener extends ListenerAdapter {
 
         String messageId = app.get("reviewMessageId").getAsString();
         String channelId = getChannelId(guildId, "ReviewChannel");
-        if (messageId == null || messageId.isBlank() || channelId == null || channelId.isBlank()) {
+        if (messageId == null || messageId.isBlank() || channelId == null || channelId.isBlank() || jda == null) {
             return;
         }
 
-        TextChannel reviewChannel = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
-        var guild = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
-
-        if (MWLConnect.getPlugin(MWLConnect.class).getServer() == null) {
+        var guild = jda.getGuildById(guildId);
+        if (guild == null) {
             return;
         }
 
-        org.bukkit.Bukkit.getScheduler().runTaskAsynchronously(MWLConnect.getPlugin(MWLConnect.class), () -> {
-            var jda = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
-        });
+        TextChannel reviewChannel = guild.getTextChannelById(channelId);
+        if (reviewChannel == null) {
+            return;
+        }
+
+        reviewChannel.retrieveMessageById(messageId)
+                .queue(message -> message.delete().queue(null, ignored -> {}), ignored -> {});
     }
 
-    private void logApplicationDecision(String guildId, User reviewer, String targetUserId, boolean accepted, String reason) {
+    private void logApplicationDecision(String guildId, User reviewer, String targetUserId, boolean accepted, String reason, net.dv8tion.jda.api.JDA jda) {
         String logChannelId = getChannelId(guildId, "LogChannel");
-        if (logChannelId == null || logChannelId.isBlank()) {
+        if (logChannelId == null || logChannelId.isBlank() || jda == null) {
             return;
         }
 
-        var guild = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
+        var guild = jda.getGuildById(guildId);
         if (guild == null) {
+            return;
+        }
+
+        TextChannel channel = guild.getTextChannelById(logChannelId);
+        if (channel == null) {
             return;
         }
 
@@ -452,16 +461,10 @@ public class ApplicationListener extends ListenerAdapter {
                 .addField(messages.get("discord.application.log.uuid"), uuidText, true)
                 .addField(messages.get("discord.application.log.result"), resultText, true)
                 .addField(messages.get("discord.application.log.reason"), reasonText, false)
+                .setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128")
                 .setTimestamp(Instant.now());
 
-        if (reviewer != null) {
-            builder.setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128");
-        }
-
-        TextChannel channel = MWLConnect.getPlugin(MWLConnect.class).getServer().getPluginManager() == null ? null : null;
-        if (channel != null) {
-            channel.sendMessageEmbeds(builder.build()).queue();
-        }
+        channel.sendMessageEmbeds(builder.build()).queue();
     }
 
     private File getStorageFile() {

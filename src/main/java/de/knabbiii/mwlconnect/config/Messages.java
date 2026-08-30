@@ -15,9 +15,11 @@ public class Messages {
     private final FileConfiguration messages;
 
     public Messages(JavaPlugin plugin) {
-        plugin.saveResource("messages.yml", false);
-
         File file = new File(plugin.getDataFolder(), "messages.yml");
+        if (!file.exists()) {
+            plugin.saveResource("messages.yml", false);
+        }
+
         this.messages = YamlConfiguration.loadConfiguration(file);
 
         if (mergeMissingDefaults(plugin, file)) {

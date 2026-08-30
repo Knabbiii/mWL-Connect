@@ -10,5 +10,5 @@ discord:
   guildID: ""
 
 application:
-  enabled: true
+  enabled: false
   min-age: 18
