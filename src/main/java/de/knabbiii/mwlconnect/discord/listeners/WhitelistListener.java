@@ -57,7 +57,7 @@ public class WhitelistListener extends ListenerAdapter {
     private void handleAdd(@NonNull SlashCommandInteractionEvent e) {
         String name = getRequiredString(e, "name");
         if (name == null) {
-            replySimple(e, "Bitte gib einen Spielername an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_name_required"), false, null, null, null, null, null);
             return;
         }
 
@@ -70,12 +70,12 @@ public class WhitelistListener extends ListenerAdapter {
 
             runOnMainThread(() -> whitelistApi.addPlayer(uuid, name), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Whitelist hinzugefügt", "Spieler wurde dauerhaft zur Whitelist hinzugefügt.", true, name, uuid,
-                            System.currentTimeMillis(), -1L, "Dauerhaft");
+                    replyPlayerEmbed(e, msg("discord.whitelist.add.title_success"), msg("discord.whitelist.add.success", "name", name), true, name, uuid,
+                            System.currentTimeMillis(), -1L, "Permanent");
                     logWhitelistAction(e, "add", name, uuid, true, "dauerhaft");
                 } else {
-                    replyPlayerEmbed(e, "Whitelist nicht hinzugefügt", "Spieler konnte nicht zur Whitelist hinzugefügt werden.", false, name, uuid,
-                            null, null, "Dauerhaft");
+                    replyPlayerEmbed(e, msg("discord.whitelist.add.title_failed"), msg("discord.whitelist.add.failed", "name", name), false, name, uuid,
+                            null, null, "Permanent");
                     logWhitelistAction(e, "add", name, uuid, false, "dauerhaft");
                 }
             });
@@ -86,17 +86,17 @@ public class WhitelistListener extends ListenerAdapter {
         runAsyncAndReplyToDiscord(addFuture,
                 success -> {
                     if (success) {
-                        replyPlayerEmbed(e, "Whitelist hinzugefügt", "Spieler wurde per Name zur Whitelist hinzugefügt.", true, name, null,
-                                null, null, "Aufgelöst via Mojang");
+                        replyPlayerEmbed(e, msg("discord.whitelist.add.title_success"), msg("discord.whitelist.add.success_name", "name", name), true, name, null,
+                                null, null, "Resolved via Mojang");
                     } else {
-                        replyPlayerEmbed(e, "Whitelist nicht hinzugefügt", "Spieler konnte nicht zur Whitelist hinzugefügt werden.", false, name, null,
-                                null, null, "Aufgelöst via Mojang");
+                        replyPlayerEmbed(e, msg("discord.whitelist.add.title_failed"), msg("discord.whitelist.add.failed_name", "name", name), false, name, null,
+                                null, null, "Resolved via Mojang");
                     }
                     logWhitelistAction(e, "add", name, null, success, "per Name");
                 },
                 error -> {
-                    replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-                    logWhitelistAction(e, "add", name, null, false, "per Name (Fehler: " + error.getMessage() + ")");
+                    replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+                    logWhitelistAction(e, "add", name, null, false, "by name (Error: " + error.getMessage() + ")");
                 });
     }
 
@@ -112,35 +112,35 @@ public class WhitelistListener extends ListenerAdapter {
 
             runOnMainThread(() -> whitelistApi.removePlayer(uuid), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Whitelist entfernt", "UUID wurde erfolgreich von der Whitelist entfernt.", true, null, uuid,
-                            null, null, "UUID-basiert");
+                    replyPlayerEmbed(e, msg("discord.whitelist.remove.title_success"), msg("discord.whitelist.remove.uuid_success", "uuid", uuid.toString()), true, null, uuid,
+                            null, null, "UUID-based");
                 } else {
-                    replyPlayerEmbed(e, "Nicht gefunden", "UUID ist derzeit nicht auf der Whitelist.", false, null, uuid,
-                            null, null, "UUID-basiert");
+                    replyPlayerEmbed(e, msg("discord.whitelist.remove.title_failed"), msg("discord.whitelist.remove.uuid_failed", "uuid", uuid.toString()), false, null, uuid,
+                            null, null, "UUID-based");
                 }
             });
             return;
         }
 
         if (name == null || name.trim().isEmpty()) {
-            replySimple(e, "Bitte gib einen Spielernamen oder eine UUID an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_or_uuid_required"), false, null, null, null, null, null);
             return;
         }
 
         runAsyncAndReplyToDiscord(whitelistApi.removePlayer(name),
                 success -> {
                     if (success) {
-                        replyPlayerEmbed(e, "Whitelist entfernt", "Spieler wurde erfolgreich von der Whitelist entfernt.", true, name, null,
-                                null, null, "Name-basiert");
+                        replyPlayerEmbed(e, msg("discord.whitelist.remove.title_success"), msg("discord.whitelist.remove.success", "name", name), true, name, null,
+                                null, null, "Name-based");
                     } else {
-                        replyPlayerEmbed(e, "Nicht gefunden", "Spieler ist nicht auf der Whitelist.", false, name, null,
-                                null, null, "Name-basiert");
+                        replyPlayerEmbed(e, msg("discord.whitelist.remove.title_failed"), msg("discord.whitelist.remove.failed", "name", name), false, name, null,
+                                null, null, "Name-based");
                     }
                     logWhitelistAction(e, "remove", name, null, success, "per Name");
                 },
                 error -> {
-                    replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-                    logWhitelistAction(e, "remove", name, null, false, "per Name (Fehler: " + error.getMessage() + ")");
+                    replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+                    logWhitelistAction(e, "remove", name, null, false, "by name (Error: " + error.getMessage() + ")");
                 });
     }
 
@@ -150,7 +150,7 @@ public class WhitelistListener extends ListenerAdapter {
 
         long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
-            replySimple(e, "Die Dauer muss größer als 0 Minuten sein.", false, null, null, null, null, "Dauer ungültig");
+            replySimple(e, msg("discord.whitelist.generic.duration_invalid"), false, null, null, null, null, "Duration invalid");
             return;
         }
 
@@ -161,11 +161,11 @@ public class WhitelistListener extends ListenerAdapter {
             }
             runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name == null ? "" : name, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Temporär hinzugefügt", "Spieler wurde temporär zur Whitelist hinzugefügt.", true, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Temporär nicht hinzugefügt", "Spieler konnte nicht temporär zur Whitelist hinzugefügt werden.", false, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, false, formatMinutes(durationMs));
                 }
@@ -174,25 +174,25 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         if (name == null || name.trim().isEmpty()) {
-            replySimple(e, "Bitte gib einen Spielernamen oder eine UUID an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_or_uuid_required"), false, null, null, null, null, null);
             return;
         }
 
         runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
             runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Temporär hinzugefügt", "Spieler wurde temporär zur Whitelist hinzugefügt.", true, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Temporär nicht hinzugefügt", "Spieler konnte nicht temporär zur Whitelist hinzugefügt werden.", false, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
                             null, null, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, false, formatMinutes(durationMs));
                 }
             });
         }, error -> {
-            replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-            logWhitelistAction(e, "addtemp", name, null, false, "Fehler: " + error.getMessage());
+            replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+            logWhitelistAction(e, "addtemp", name, null, false, "Error: " + error.getMessage());
         });
     }
 
@@ -202,7 +202,7 @@ public class WhitelistListener extends ListenerAdapter {
 
         long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
-            replySimple(e, "Die Dauer muss größer als 0 Minuten sein.", false, null, null, null, null, "Dauer ungültig");
+            replySimple(e, msg("discord.whitelist.generic.duration_invalid"), false, null, null, null, null, "Duration invalid");
             return;
         }
 
@@ -213,11 +213,11 @@ public class WhitelistListener extends ListenerAdapter {
             }
             runOnMainThread(() -> whitelistApi.setPlayerTemp(uuid, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Zeit gesetzt", "Temporäre Whitelist wurde aktualisiert.", true, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Zeit nicht gesetzt", "UUID ist nicht auf der Whitelist oder kein temporärer Eintrag vorhanden.", false, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, formatMinutes(durationMs));
                     logWhitelistAction(e, "settemp", name, uuid, false, formatMinutes(durationMs));
                 }
@@ -226,25 +226,25 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         if (name == null || name.trim().isEmpty()) {
-            replySimple(e, "Bitte gib einen Spielernamen oder eine UUID an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_or_uuid_required"), false, null, null, null, null, null);
             return;
         }
 
         runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
             runOnMainThread(() -> whitelistApi.setPlayerTemp(uuid, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Zeit gesetzt", "Temporäre Whitelist wurde aktualisiert.", true, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Zeit nicht gesetzt", "Spieler ist nicht auf der Whitelist oder kein temporärer Eintrag vorhanden.", false, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
                             null, null, formatMinutes(durationMs));
                     logWhitelistAction(e, "settemp", name, uuid, false, formatMinutes(durationMs));
                 }
             });
         }, error -> {
-            replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-            logWhitelistAction(e, "settemp", name, null, false, "Fehler: " + error.getMessage());
+            replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+            logWhitelistAction(e, "settemp", name, null, false, "Error: " + error.getMessage());
         });
     }
 
@@ -254,7 +254,7 @@ public class WhitelistListener extends ListenerAdapter {
 
         long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
-            replySimple(e, "Die Dauer muss größer als 0 Minuten sein.", false, null, null, null, null, "Dauer ungültig");
+            replySimple(e, msg("discord.whitelist.generic.duration_invalid"), false, null, null, null, null, "Duration invalid");
             return;
         }
 
@@ -265,11 +265,11 @@ public class WhitelistListener extends ListenerAdapter {
             }
             runOnMainThread(() -> whitelistApi.extendPlayerTemp(uuid, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Zeit verlängert", "Temporäre Whitelist wurde verlängert.", true, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name == null ? uuid.toString() : name, "duration", "+" + formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
                     logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Zeit nicht verlängert", "UUID hat keinen temporären Whitelist-Eintrag oder konnte nicht verlängert werden.", false, name == null ? uuid.toString() : name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name == null ? uuid.toString() : name, "duration", "+" + formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, "+" + formatMinutes(durationMs));
                     logWhitelistAction(e, "extendtemp", name, uuid, false, "+" + formatMinutes(durationMs));
                 }
@@ -278,25 +278,25 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         if (name == null || name.trim().isEmpty()) {
-            replySimple(e, "Bitte gib einen Spielernamen oder eine UUID an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_or_uuid_required"), false, null, null, null, null, null);
             return;
         }
 
         runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
             runOnMainThread(() -> whitelistApi.extendPlayerTemp(uuid, durationMs), success -> {
                 if (success) {
-                    replyPlayerEmbed(e, "Zeit verlängert", "Temporäre Whitelist wurde verlängert.", true, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name, "duration", "+" + formatMinutes(durationMs)), true, name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
                     logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
                 } else {
-                    replyPlayerEmbed(e, "Zeit nicht verlängert", "Spieler hat keinen temporären Whitelist-Eintrag oder konnte nicht verlängert werden.", false, name, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name, "duration", "+" + formatMinutes(durationMs)), false, name, uuid,
                             null, null, "+" + formatMinutes(durationMs));
                     logWhitelistAction(e, "extendtemp", name, uuid, false, "+" + formatMinutes(durationMs));
                 }
             });
         }, error -> {
-            replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-            logWhitelistAction(e, "extendtemp", name, null, false, "Fehler: " + error.getMessage());
+            replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+            logWhitelistAction(e, "extendtemp", name, null, false, "Error: " + error.getMessage());
         });
     }
 
@@ -312,9 +312,9 @@ public class WhitelistListener extends ListenerAdapter {
 
             runOnMainThread(() -> whitelistApi.isWhitelisted(uuid), whitelisted -> {
                 if (whitelisted) {
-                    fetchEntryDetailsAndReply(e, uuid, null, true, "Spieler ist derzeit auf der Whitelist.");
+                    fetchEntryDetailsAndReply(e, uuid, null, true, msg("discord.whitelist.check.uuid_whitelisted", "uuid", uuid.toString()));
                 } else {
-                    replyPlayerEmbed(e, "Nicht gelistet", "UUID ist derzeit nicht auf der Whitelist.", false, null, uuid,
+                    replyPlayerEmbed(e, msg("discord.whitelist.check.title_not_whitelisted"), msg("discord.whitelist.check.uuid_not_whitelisted", "uuid", uuid.toString()), false, null, uuid,
                             null, null, "Status: disabled");
                 }
                 logWhitelistAction(e, "check", null, uuid, whitelisted, "UUID status");
@@ -323,7 +323,7 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         if (name == null || name.trim().isEmpty()) {
-            replySimple(e, "Bitte gib einen Spielernamen oder eine UUID an.", false, null, null, null, null, null);
+            replySimple(e, msg("discord.whitelist.generic.player_or_uuid_required"), false, null, null, null, null, null);
             return;
         }
 
@@ -332,20 +332,20 @@ public class WhitelistListener extends ListenerAdapter {
                     if (whitelisted) {
                         resolveNameToUuid(name, uuid -> {
                             if (uuid == null) {
-                                replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, name, null, null, null, "Mojang-API-Fehler");
+                                replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, name, null, null, null, "Mojang API error");
                                 return;
                             }
-                            fetchEntryDetailsAndReply(e, uuid, name, true, "Spieler ist derzeit auf der Whitelist.");
+                            fetchEntryDetailsAndReply(e, uuid, name, true, msg("discord.whitelist.check.whitelisted", "name", name));
                         });
                     } else {
-                        replyPlayerEmbed(e, "Nicht gelistet", "Spieler ist derzeit nicht auf der Whitelist.", false, name, null,
+                        replyPlayerEmbed(e, msg("discord.whitelist.check.title_not_whitelisted"), msg("discord.whitelist.check.not_whitelisted", "name", name), false, name, null,
                                 null, null, "Status: disabled");
                     }
                     logWhitelistAction(e, "check", name, null, whitelisted, "Name status");
                 },
                 error -> {
-                    replySimple(e, "Fehler beim Auflösen des Spielers `" + name + "`.", false, null, null, null, null, "Mojang-API-Fehler");
-                    logWhitelistAction(e, "check", name, null, false, "Name status (Fehler: " + error.getMessage() + ")");
+                    replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+                    logWhitelistAction(e, "check", name, null, false, "Name status (Error: " + error.getMessage() + ")");
                 });
     }
 
@@ -385,28 +385,28 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        String playerText = name != null ? name : (uuid != null ? uuid.toString() : "Unbekannt");
-        String actor = e.getUser() != null ? e.getUser().getAsMention() : "System";
+        String playerText = name != null ? name : (uuid != null ? uuid.toString() : msg("discord.whitelist.log.unknown"));
+        String actor = e.getUser() != null ? e.getUser().getAsMention() : msg("discord.whitelist.generic.actor_unknown");
         String actionTitle = switch (action) {
-            case "add" -> "Whitelist hinzufügen";
-            case "remove" -> "Whitelist entfernen";
-            case "addtemp" -> "Temporäre Whitelist hinzufügen";
-            case "settemp" -> "Temporäre Whitelist setzen";
-            case "extendtemp" -> "Temporäre Whitelist verlängern";
-            case "check" -> "Whitelist prüfen";
+            case "add" -> msg("discord.whitelist.log.add");
+            case "remove" -> msg("discord.whitelist.log.remove");
+            case "addtemp" -> msg("discord.whitelist.log.addtemp");
+            case "settemp" -> msg("discord.whitelist.log.settemp");
+            case "extendtemp" -> msg("discord.whitelist.log.extendtemp");
+            case "check" -> msg("discord.whitelist.log.check");
             default -> action;
         };
 
         MessageEmbed embed = new EmbedBuilder()
-                .setTitle(success ? "✅ Whitelist-Log" : "❌ Whitelist-Log")
-                .setDescription("**Aktion:** " + actionTitle)
+                .setTitle(success ? msg("discord.whitelist.log.title_success") : msg("discord.whitelist.log.title_failed"))
+                .setDescription("**" + msg("discord.whitelist.log.action") + ":** " + actionTitle)
                 .setColor(success ? java.awt.Color.GREEN.getRGB() : java.awt.Color.RED.getRGB())
-                .addField("Ausgeführt von", actor, false)
-                .addField("Spieler", playerText, false)
-                .addField("UUID", uuid != null ? uuid.toString() : "Keine UUID verfügbar", false)
-                .addField("Ergebnis", success ? "Erfolgreich" : "Fehlgeschlagen", false)
-                .addField("Details", details == null || details.isBlank() ? "Keine Details" : details, false)
-                .setFooter("mWL-Connect | Log Channel")
+                .addField(msg("discord.whitelist.log.actor"), actor, false)
+                .addField(msg("discord.whitelist.log.player"), playerText, false)
+                .addField(msg("discord.whitelist.log.uuid"), uuid != null ? uuid.toString() : msg("discord.whitelist.log.no_uuid"), false)
+                .addField(msg("discord.whitelist.log.result"), success ? msg("discord.whitelist.log.success") : msg("discord.whitelist.log.failed"), false)
+                .addField(msg("discord.whitelist.log.details"), details == null || details.isBlank() ? msg("discord.whitelist.log.no_details") : details, false)
+                .setFooter(msg("discord.whitelist.log.footer"))
                 .setTimestamp(java.time.Instant.now())
                 .build();
 
@@ -416,36 +416,36 @@ public class WhitelistListener extends ListenerAdapter {
 
     private void replySimple(@NonNull SlashCommandInteractionEvent e, @NonNull String message, boolean success,
                             String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
-        replyPlayerEmbed(e, success ? "Erfolgreich" : "Fehler", message, success, displayName, uuid, addedAt, expiresAt, details);
+        replyPlayerEmbed(e, success ? msg("discord.whitelist.embed.status_success") : msg("discord.whitelist.embed.status_error"), message, success, displayName, uuid, addedAt, expiresAt, details);
     }
 
     private void replyPlayerEmbed(@NonNull SlashCommandInteractionEvent e, @NonNull String title,
                                  @NonNull String description, boolean success,
                                  String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
         EmbedBuilder builder = new EmbedBuilder()
-                .setTitle("mWL » " + title)
+                .setTitle(msg("discord.whitelist.embed.prefix") + " » " + title)
                 .setDescription(description)
                 .setColor(success ? new Color(26, 235, 113) : new Color(235, 26, 61))
-                .setFooter("mWL-Connect | Whitelist")
+                .setFooter(msg("discord.whitelist.embed.footer"))
                 .setTimestamp(Instant.now());
 
-        String playerName = displayName == null || displayName.isBlank() ? (uuid != null ? uuid.toString() : "Unbekannt") : displayName;
+        String playerName = displayName == null || displayName.isBlank() ? (uuid != null ? uuid.toString() : msg("discord.whitelist.embed.unknown")) : displayName;
         if (uuid != null) {
             builder.setThumbnail("https://mc-heads.net/avatar/" + uuid + "/128");
         }
 
-        builder.addField("Spieler", playerName, false);
+        builder.addField(msg("discord.whitelist.embed.player"), playerName, false);
         if (uuid != null) {
-            builder.addField("UUID", uuid.toString(), false);
+            builder.addField(msg("discord.whitelist.embed.uuid"), uuid.toString(), false);
         }
         if (addedAt != null) {
-            builder.addField("Hinzugefügt am", formatDateTime(addedAt), false);
+            builder.addField(msg("discord.whitelist.embed.added_at"), formatDateTime(addedAt), false);
         }
         if (expiresAt != null) {
-            builder.addField("Ablaufzeit", formatExpiryValue(expiresAt), false);
+            builder.addField(msg("discord.whitelist.embed.expires_at"), formatExpiryValue(expiresAt), false);
         }
         if (details != null && !details.isBlank()) {
-            builder.addField("Details", details, false);
+            builder.addField(msg("discord.whitelist.embed.details"), details, false);
         }
 
         e.getHook().editOriginalEmbeds(builder.build()).queue();
@@ -478,8 +478,8 @@ public class WhitelistListener extends ListenerAdapter {
                 }
             }
 
-            String details = permanent ? "Dauerhaft / enabled" : (expiresAt != null && expiresAt > 0 ? "Temporär / active" : "enabled");
-            replyPlayerEmbed(e, whitelisted ? "Whitelist aktiv" : "Nicht gelistet",
+            String details = permanent ? msg("discord.whitelist.embed.permanent") : (expiresAt != null && expiresAt > 0 ? msg("discord.whitelist.embed.temporary") : msg("discord.whitelist.embed.status_success"));
+            replyPlayerEmbed(e, whitelisted ? msg("discord.whitelist.check.title_whitelisted") : msg("discord.whitelist.check.title_not_whitelisted"),
                     description,
                     whitelisted,
                     entryName,
@@ -506,6 +506,10 @@ public class WhitelistListener extends ListenerAdapter {
         }
     }
 
+    private String msg(String path, String... placeholders) {
+        return messages.get(path, placeholders);
+    }
+
     private String formatDateTime(long epochMilli) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
         return formatter.format(Instant.ofEpochMilli(epochMilli));
@@ -513,7 +517,7 @@ public class WhitelistListener extends ListenerAdapter {
 
     private String formatExpiryValue(long expiresAt) {
         if (expiresAt <= 0) {
-            return "Dauerhaft / unendlich";
+            return msg("discord.whitelist.embed.permanent");
         }
         return formatDateTime(expiresAt);
     }
@@ -525,14 +529,14 @@ public class WhitelistListener extends ListenerAdapter {
 
     private UUID parseUuid(String value, @NonNull SlashCommandInteractionEvent e) {
         if (value == null || value.trim().isEmpty()) {
-            replySimple(e, "Bitte gib eine UUID an.", false, null, null, null, null, "UUID fehlt");
+            replySimple(e, msg("discord.whitelist.generic.uuid_required"), false, null, null, null, null, "UUID missing");
             return null;
         }
 
         try {
             return UUID.fromString(value.trim());
         } catch (IllegalArgumentException ex) {
-            replySimple(e, "Ungültige UUID: `" + value + "`", false, null, null, null, null, "UUID format invalid");
+            replySimple(e, msg("discord.whitelist.generic.uuid_invalid", "value", value), false, null, null, null, null, "UUID format invalid");
             return null;
         }
     }
@@ -552,6 +556,7 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private String formatMinutes(long durationMs) {
-        return (durationMs / 60_000L) + " Minute(n)";
+        long minutes = durationMs / 60_000L;
+        return minutes + " minute(s)";
     }
 }
