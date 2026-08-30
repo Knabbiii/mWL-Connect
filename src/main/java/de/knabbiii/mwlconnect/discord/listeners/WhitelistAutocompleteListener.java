@@ -44,7 +44,7 @@ public class WhitelistAutocompleteListener extends ListenerAdapter {
                 if (name == null || name.isBlank()) {
                     continue;
                 }
-                if (input != null && !input.isBlank() && !name.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))) {
+                if (!input.isBlank() && !name.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))) {
                     continue;
                 }
                 choices.add(new Command.Choice(name, name));

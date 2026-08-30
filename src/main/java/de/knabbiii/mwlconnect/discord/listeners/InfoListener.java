@@ -13,6 +13,8 @@ import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import org.jspecify.annotations.NonNull;
 
+import java.util.Objects;
+
 public class InfoListener extends ListenerAdapter {
     private final Messages messages;
     private final WhitelistAPI whitelistAPI;
@@ -35,13 +37,11 @@ public class InfoListener extends ListenerAdapter {
 
     @Override
     public void onButtonInteraction(@NonNull ButtonInteractionEvent e) {
-        switch (e.getButton().getCustomId()) {
-            case "toggle-whitelist":
-                toggleWhitelist(e);
-                e.editComponents(buildInfoContainer())
-                        .useComponentsV2(true)
-                        .queue();
-                break;
+        if (Objects.equals(e.getButton().getCustomId(), "toggle-whitelist")) {
+            toggleWhitelist();
+            e.editComponents(buildInfoContainer())
+                    .useComponentsV2(true)
+                    .queue();
         }
     }
 
@@ -76,7 +76,7 @@ public class InfoListener extends ListenerAdapter {
         return MWLConnect.getPlugin(MWLConnect.class).getServer().getName();
     }
 
-    private void toggleWhitelist(ButtonInteractionEvent e) {
+    private void toggleWhitelist() {
         boolean whitelistEnabled = isWhitelistEnabled();
         whitelistAPI.setWhitelistEnabled(!whitelistEnabled);
     }
