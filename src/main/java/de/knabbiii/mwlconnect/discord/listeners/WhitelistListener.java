@@ -103,7 +103,7 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        long durationMs = parseDurationMs(e, "duration");
+        long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
             e.getHook().editOriginal("Die Dauer muss größer als 0 Minuten sein.").queue();
             return;
@@ -124,7 +124,7 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        long durationMs = parseDurationMs(e, "duration");
+        long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
             e.getHook().editOriginal("Die Dauer muss größer als 0 Minuten sein.").queue();
             return;
@@ -145,7 +145,7 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        long durationMs = parseDurationMs(e, "duration");
+        long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
             e.getHook().editOriginal("Die Dauer muss größer als 0 Minuten sein.").queue();
             return;
@@ -175,14 +175,14 @@ public class WhitelistListener extends ListenerAdapter {
         });
     }
 
-    private void runOnMainThread(@NonNull java.util.function.Supplier<Boolean> action, @NonNull java.util.function.Consumer<Boolean> onResult) {
+    private void runOnMainThread(java.util.function.Supplier<Boolean> action, java.util.function.Consumer<Boolean> onResult) {
         Bukkit.getScheduler().runTask(MWLConnect.getPlugin(MWLConnect.class), () -> {
             boolean result = action.get();
             onResult.accept(result);
         });
     }
 
-    private <T> void runAsyncAndReplyToDiscord(@NonNull CompletableFuture<T> future, @NonNull java.util.function.Consumer<T> onSuccess, @NonNull java.util.function.Consumer<Throwable> onError) {
+    private <T> void runAsyncAndReplyToDiscord(@NonNull CompletableFuture<T> future, java.util.function.Consumer<T> onSuccess, java.util.function.Consumer<Throwable> onError) {
         future.whenComplete((result, error) -> {
             if (error != null) {
                 onError.accept(error);
@@ -205,8 +205,8 @@ public class WhitelistListener extends ListenerAdapter {
         }
     }
 
-    private long parseDurationMs(@NonNull SlashCommandInteractionEvent e, @NonNull String optionName) {
-        OptionMapping option = e.getOption(optionName);
+    private long parseDurationMs(@NonNull SlashCommandInteractionEvent e) {
+        OptionMapping option = e.getOption("duration");
         if (option == null) {
             return -1L;
         }
