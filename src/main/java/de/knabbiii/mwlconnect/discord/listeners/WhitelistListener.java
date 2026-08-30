@@ -113,11 +113,17 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         runAsyncAndReplyToDiscord(whitelistApi.removePlayer(name),
-                success -> e.getHook().editOriginal(success
-                                ? "Spieler `" + name + "` wurde von der Whitelist entfernt."
-                                : "Spieler `" + name + "` ist nicht auf der Whitelist.")
-                        .queue(),
-                error -> e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue());
+                success -> {
+                    e.getHook().editOriginal(success
+                                    ? "Spieler `" + name + "` wurde von der Whitelist entfernt."
+                                    : "Spieler `" + name + "` ist nicht auf der Whitelist.")
+                            .queue();
+                    logWhitelistAction(e, "remove", name, null, success, "per Name");
+                },
+                error -> {
+                    e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue();
+                    logWhitelistAction(e, "remove", name, null, false, "per Name (Fehler: " + error.getMessage() + ")");
+                });
     }
 
     private void handleAddTemp(@NonNull SlashCommandInteractionEvent e) {
@@ -141,8 +147,10 @@ public class WhitelistListener extends ListenerAdapter {
         runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name, durationMs), success -> {
             if (success) {
                 e.getHook().editOriginal("Spieler `" + name + "` wurde für " + formatMinutes(durationMs) + " zur Whitelist hinzugefügt.").queue();
+                logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
             } else {
                 e.getHook().editOriginal("Spieler `" + name + "` konnte nicht temporär zur Whitelist hinzugefügt werden.").queue();
+                logWhitelistAction(e, "addtemp", name, uuid, false, formatMinutes(durationMs));
             }
         });
     }
@@ -162,8 +170,10 @@ public class WhitelistListener extends ListenerAdapter {
         runOnMainThread(() -> whitelistApi.setPlayerTemp(uuid, durationMs), success -> {
             if (success) {
                 e.getHook().editOriginal("Die temporäre Whitelist für UUID `" + uuid + "` wurde auf " + formatMinutes(durationMs) + " gesetzt.").queue();
+                logWhitelistAction(e, "settemp", null, uuid, true, formatMinutes(durationMs));
             } else {
                 e.getHook().editOriginal("UUID `" + uuid + "` ist nicht auf der Whitelist oder kein temporärer Eintrag vorhanden.").queue();
+                logWhitelistAction(e, "settemp", null, uuid, false, formatMinutes(durationMs));
             }
         });
     }
@@ -183,8 +193,10 @@ public class WhitelistListener extends ListenerAdapter {
         runOnMainThread(() -> whitelistApi.extendPlayerTemp(uuid, durationMs), success -> {
             if (success) {
                 e.getHook().editOriginal("Die temporäre Whitelist für UUID `" + uuid + "` wurde um " + formatMinutes(durationMs) + " verlängert.").queue();
+                logWhitelistAction(e, "extendtemp", null, uuid, true, "+" + formatMinutes(durationMs));
             } else {
                 e.getHook().editOriginal("UUID `" + uuid + "` hat keinen temporären Whitelist-Eintrag oder konnte nicht verlängert werden.").queue();
+                logWhitelistAction(e, "extendtemp", null, uuid, false, "+" + formatMinutes(durationMs));
             }
         });
     }
@@ -205,21 +217,28 @@ public class WhitelistListener extends ListenerAdapter {
                 } else {
                     e.getHook().editOriginal("UUID `" + uuid + "` ist derzeit nicht auf der Whitelist.").queue();
                 }
-            });
-            return;
-        }
+                    logWhitelistAction(e, "check", null, uuid, whitelisted, "UUID status");
+                });
+                return;
+            }
 
-        if (name == null || name.trim().isEmpty()) {
-            e.getHook().editOriginal("Bitte gib einen Spielernamen oder eine UUID an.").queue();
-            return;
-        }
+            if (name == null || name.trim().isEmpty()) {
+                e.getHook().editOriginal("Bitte gib einen Spielernamen oder eine UUID an.").queue();
+                return;
+            }
 
-        runAsyncAndReplyToDiscord(whitelistApi.isWhitelisted(name),
-                whitelisted -> e.getHook().editOriginal(whitelisted
-                                ? "Spieler `" + name + "` ist derzeit auf der Whitelist."
-                                : "Spieler `" + name + "` ist derzeit nicht auf der Whitelist.")
-                        .queue(),
-                error -> e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue());
+            runAsyncAndReplyToDiscord(whitelistApi.isWhitelisted(name),
+                    whitelisted -> {
+                        e.getHook().editOriginal(whitelisted
+                                        ? "Spieler `" + name + "` ist derzeit auf der Whitelist."
+                                        : "Spieler `" + name + "` ist derzeit nicht auf der Whitelist.")
+                                .queue();
+                        logWhitelistAction(e, "check", name, null, whitelisted, "Name status");
+                    },
+                    error -> {
+                        e.getHook().editOriginal("Fehler beim Auflösen des Spielers `" + name + "`. ").queue();
+                        logWhitelistAction(e, "check", name, null, false, "Name status (Fehler: " + error.getMessage() + ")");
+                    });
     }
 
     private void runOnMainThread(java.util.function.Supplier<Boolean> action, java.util.function.Consumer<Boolean> onResult) {
@@ -238,6 +257,33 @@ public class WhitelistListener extends ListenerAdapter {
             }
             onSuccess.accept(result);
         });
+    }
+
+    private void logWhitelistAction(@NonNull SlashCommandInteractionEvent e, @NonNull String action, String name, UUID uuid, boolean success, String details) {
+        if (e.getGuild() == null) {
+            return;
+        }
+
+        String guildId = e.getGuild().getId();
+        String logChannelId = new SetupListener(messages).getChannelId(guildId, "LogChannel");
+        if (logChannelId == null || logChannelId.isBlank()) {
+            return;
+        }
+
+        TextChannel channel = e.getJDA().getGuildById(guildId) == null
+                ? null
+                : e.getJDA().getGuildById(guildId).getTextChannelById(logChannelId);
+        if (channel == null) {
+            return;
+        }
+
+        String playerText = name != null ? name : (uuid != null ? uuid.toString() : "Unbekannt");
+        String actor = e.getUser() != null ? e.getUser().getName() : "System";
+        String status = success ? "ERFOLGREICH" : "FEHLER";
+
+        channel.sendMessage("[Whitelist] " + actor + " -> " + action + " | Spieler: " + playerText + " | Status: " + status + " | Details: " + details)
+                .queue(null, failure -> {
+                });
     }
 
     private String getRequiredString(@NonNull SlashCommandInteractionEvent e, @NonNull String optionName) {
