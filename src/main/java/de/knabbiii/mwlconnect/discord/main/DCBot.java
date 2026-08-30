@@ -2,6 +2,7 @@ package de.knabbiii.mwlconnect.discord.main;
 
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.discord.listeners.ApplicationListener;
 import de.knabbiii.mwlconnect.discord.listeners.InfoListener;
 import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
 import de.knabbiii.mwlconnect.discord.listeners.WhitelistAutocompleteListener;
@@ -27,6 +28,7 @@ public class DCBot {
 
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
     private final SetupListener setupListener;
+    private final ApplicationListener applicationListener;
     private final InfoListener infoListener;
     private final WhitelistListener whitelistListener;
     private final WhitelistAutocompleteListener whitelistAutocompleteListener;
@@ -38,6 +40,7 @@ public class DCBot {
     public DCBot(Messages messages, WhitelistAPI whitelistApi) {
         this.messages = messages;
         this.setupListener = new SetupListener(messages);
+        this.applicationListener = new ApplicationListener(messages);
         this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.whitelistAutocompleteListener = new WhitelistAutocompleteListener(MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
@@ -79,6 +82,7 @@ public class DCBot {
 
     private void registerEvents(JDABuilder builder) {
         builder.addEventListeners(setupListener);
+        builder.addEventListeners(applicationListener);
         builder.addEventListeners(whitelistListener);
         builder.addEventListeners(whitelistAutocompleteListener);
         builder.addEventListeners(infoListener);
@@ -99,6 +103,11 @@ public class DCBot {
                         Commands.slash("setup", "Open the setup menu")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.slash("unlock", "Reset an application lock for a user")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
+                                .addOption(OptionType.USER, "user", "The user whose application lock should be reset", true),
 
                         // Info Command
                         Commands.slash("info", "Shows the current configuration")

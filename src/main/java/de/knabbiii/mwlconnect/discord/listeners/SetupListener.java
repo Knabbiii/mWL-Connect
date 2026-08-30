@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.actionrow.ActionRow;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.container.Container;
@@ -218,11 +219,39 @@ public class SetupListener extends ListenerAdapter {
         String guildID = Objects.requireNonNull(e.getGuild()).getId();
         insertChannelInfo(channelID, guildID, channelType);
 
+        if ("ApplicationChannel".equals(channelType) && MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+            sendApplicationPrompt(e.getJDA(), guildID, channelID);
+        }
+
         e.editComponents(buildSetupContainer(guildID))
                 .useComponentsV2(true)
                 .queue();
     }
 
+    private void sendApplicationPrompt(net.dv8tion.jda.api.JDA jda, String guildID, String channelID) {
+        if (guildID == null || channelID == null || jda == null) {
+            return;
+        }
+
+        var guild = jda.getGuildById(guildID);
+        if (guild == null) {
+            return;
+        }
+
+        var channel = guild.getTextChannelById(channelID);
+        if (channel == null) {
+            return;
+        }
+
+        channel.sendMessageEmbeds(new EmbedBuilder()
+                        .setTitle(messages.get("discord.application.embed.title"))
+                        .setDescription(messages.get("discord.application.embed.description"))
+                        .setColor(new java.awt.Color(58, 162, 255))
+                        .setTimestamp(java.time.Instant.now())
+                        .build())
+                .setComponents(ActionRow.of(Button.primary("application-open-modal", messages.get("discord.application.embed.button_text"))))
+                .queue();
+    }
 
     private void insertChannelInfo(String channelID, String guildID, String channelType) {
         checkForJSON();

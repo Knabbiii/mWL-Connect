@@ -8,3 +8,7 @@ discord:
   enabled: false
   token: ""
   guildID: ""
+
+application:
+  enabled: true
+  min-age: 18
