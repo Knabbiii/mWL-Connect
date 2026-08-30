@@ -47,6 +47,9 @@ public class InfoListener extends ListenerAdapter {
 
     private @NonNull Container buildInfoContainer() {
         boolean whitelistEnabled = isWhitelistEnabled();
+        int totalEntries = getTotalWhitelistEntries();
+        int permanentEntries = getPermanentWhitelistEntries();
+        int temporaryEntries = totalEntries - permanentEntries;
 
         Button toggleWhitelistButton = whitelistEnabled
                 ? Button.danger("toggle-whitelist", "Disable Whitelist")
@@ -57,10 +60,11 @@ public class InfoListener extends ListenerAdapter {
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(
                         toggleWhitelistButton,
-                        TextDisplay.of("Whitelist is currently " + (whitelistEnabled ? "enabled" : "disabled"))
+                        TextDisplay.of("Status: " + (whitelistEnabled ? "Enabled" : "Disabled"))
                 ),
                 Separator.createDivider(Separator.Spacing.SMALL),
-                TextDisplay.of("Total whitelist entries: " + getTotalWhitelistEntries())
+                TextDisplay.of("Total entries: **" + totalEntries + "**"),
+                TextDisplay.of("Permanent: **" + permanentEntries + "** | Temporary: **" + temporaryEntries + "**")
         );
     }
 
@@ -70,6 +74,64 @@ public class InfoListener extends ListenerAdapter {
 
     private int getTotalWhitelistEntries() {
         return whitelistAPI.getWhitelistSize();
+    }
+
+    private int getPermanentWhitelistEntries() {
+        int permanentEntries = 0;
+        for (Object entry : whitelistAPI.getAll()) {
+            if (isPermanentEntry(entry)) {
+                permanentEntries++;
+            }
+        }
+        return permanentEntries;
+    }
+
+    private boolean isPermanentEntry(Object entry) {
+        if (entry == null) {
+            return false;
+        }
+
+        try {
+            Object value = entry.getClass().getMethod("isPermanent").invoke(entry);
+            if (value instanceof Boolean bool) {
+                return bool;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        try {
+            Object value = entry.getClass().getMethod("getPermanent").invoke(entry);
+            if (value instanceof Boolean bool) {
+                return bool;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        try {
+            Object value = entry.getClass().getMethod("getExpiresAt").invoke(entry);
+            if (value instanceof Number number) {
+                return number.longValue() < 0L;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        try {
+            Object value = entry.getClass().getDeclaredField("permanent").get(entry);
+            if (value instanceof Boolean bool) {
+                return bool;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        try {
+            Object value = entry.getClass().getDeclaredField("expiresAt").get(entry);
+            if (value instanceof Number number) {
+                return number.longValue() < 0L;
+            }
+        } catch (ReflectiveOperationException ignored) {
+        }
+
+        return false;
     }
 
     private String getServerName() {
