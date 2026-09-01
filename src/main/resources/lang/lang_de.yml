@@ -1,4 +1,6 @@
 discord:
+  features:
+    title: "mWL Funktionen"
   bot:
     not_or_invalid_token: "[mWL-Connect] Token ist null oder leer!"
     init_error: "[mWL-Connect] Fehler beim Initialisieren des Discord-Bots"

@@ -7,6 +7,7 @@ import de.knabbiii.mwlconnect.rest.RestApiServer;
 import de.knabbiii.mwlconnect.utils.AccountHandler;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.api.WhitelistEntry;
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -141,7 +142,7 @@ public class MWLConnect extends JavaPlugin {
 
             Player player = Bukkit.getPlayer(entry.getUuid());
             if (player != null && player.isOnline()) {
-                player.kickPlayer(messages.get("discord.whitelist.kick_expired"));
+                player.kick(Component.text(messages.get("discord.whitelist.kick_expired")));
             }
         }
     }

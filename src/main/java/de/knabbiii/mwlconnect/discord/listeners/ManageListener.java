@@ -25,7 +25,6 @@ import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionE
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.modals.Modal;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
-import org.bukkit.configuration.file.FileConfiguration;
 import org.jspecify.annotations.NonNull;
 
 import java.awt.Color;
@@ -73,8 +72,6 @@ public class ManageListener extends ListenerAdapter {
         }
 
         switch (componentId) {
-            case "manage-toggle-app" -> toggleApplication(e);
-            case "manage-toggle-whitelist" -> toggleWhitelist(e);
             case "manage-add-player" -> e.editComponents(buildUserSelectionContainer("add")).useComponentsV2(true).queue();
             case "manage-addtemp-player" -> e.editComponents(buildUserSelectionContainer("addtemp")).useComponentsV2(true).queue();
             case "manage-remove-player" -> e.editComponents(buildSelectionContainer("remove")).useComponentsV2(true).queue();
@@ -190,10 +187,6 @@ public class ManageListener extends ListenerAdapter {
     }
 
     private Container buildManageContainer(String notice) {
-        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig();
-        boolean applicationEnabled = config.getBoolean("application.enabled", false);
-        boolean whitelistEnabled = whitelistApi.isWhitelistEnabled();
-
         List<net.dv8tion.jda.api.components.container.ContainerChildComponent> components = new ArrayList<>();
         components.add(TextDisplay.of("**" + messages.get("discord.manage.title") + "**"));
         if (notice != null && !notice.isBlank()) {
@@ -201,15 +194,6 @@ public class ManageListener extends ListenerAdapter {
             components.add(Separator.createDivider(Separator.Spacing.SMALL));
         }
         components.addAll(List.of(
-                Separator.createDivider(Separator.Spacing.SMALL),
-                Section.of(
-                        Button.primary("manage-toggle-app", applicationEnabled ? messages.get("discord.manage.disable_application") : messages.get("discord.manage.enable_application")),
-                        TextDisplay.of("**" + messages.get("discord.manage.feature_application") + "**: " + statusLabel(applicationEnabled))
-                ),
-                Section.of(
-                        Button.primary("manage-toggle-whitelist", whitelistEnabled ? messages.get("discord.manage.disable_whitelist") : messages.get("discord.manage.enable_whitelist")),
-                        TextDisplay.of("**" + messages.get("discord.manage.feature_whitelist") + "**: " + statusLabel(whitelistEnabled))
-                ),
                 Separator.createDivider(Separator.Spacing.SMALL),
                 TextDisplay.of("**" + messages.get("discord.manage.player_count") + "**: " + getWhitelistedNames().size()),
                 net.dv8tion.jda.api.components.actionrow.ActionRow.of(
@@ -286,22 +270,6 @@ public class ManageListener extends ListenerAdapter {
                                         .build())
                 )
                 .build();
-    }
-
-    private void toggleApplication(ButtonInteractionEvent e) {
-        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig();
-        boolean enabled = !config.getBoolean("application.enabled", false);
-        config.set("application.enabled", enabled);
-        MWLConnect.getPlugin(MWLConnect.class).saveDiscordConfig();
-        logManageAction(e, "application", null, null, true, statusLabel(enabled));
-        e.editComponents(buildManageContainer()).useComponentsV2(true).queue();
-    }
-
-    private void toggleWhitelist(ButtonInteractionEvent e) {
-        boolean enabled = !whitelistApi.isWhitelistEnabled();
-        boolean success = whitelistApi.setWhitelistEnabled(enabled);
-        logManageAction(e, "whitelist", null, null, success, statusLabel(enabled));
-        e.editComponents(buildManageContainer()).useComponentsV2(true).queue();
     }
 
     private void handleAddPlayer(ModalInteractionEvent e, String name, String discordUserId) {
@@ -524,7 +492,4 @@ public class ManageListener extends ListenerAdapter {
         return null;
     }
 
-    private String statusLabel(boolean enabled) {
-        return enabled ? messages.get("discord.manage.enabled") : messages.get("discord.manage.disabled");
-    }
 }

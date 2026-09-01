@@ -14,6 +14,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.entity.Player;
 import org.bukkit.Bukkit;
+import net.kyori.adventure.text.Component;
 
 import java.io.File;
 import java.io.FileReader;
@@ -80,7 +81,7 @@ public class AccountHandler implements Listener {
                     ? Bukkit.getPlayer(uuid)
                     : minecraftUsername == null ? null : Bukkit.getPlayerExact(minecraftUsername);
             if (player != null && player.isOnline()) {
-                player.kickPlayer(plugin.getMessages().get(messageKey));
+                player.kick(Component.text(plugin.getMessages().get(messageKey)));
             }
         });
     }

@@ -2,8 +2,8 @@ package de.knabbiii.mwlconnect.config;
 
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.java.JavaPlugin;
 import de.knabbiii.mwlconnect.MWLConnect;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
 import java.io.IOException;
@@ -13,7 +13,6 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -33,7 +32,7 @@ public class Messages {
         saveLanguageResource("de");
 
         String language = ((MWLConnect) plugin).getDiscordConfig().getString("language", "en");
-        if (language == null || language.isBlank()) {
+        if (language.isBlank()) {
             language = "en";
         }
         final String requestedLanguage = language;
@@ -64,7 +63,7 @@ public class Messages {
 
     public String getCurrentLanguage() {
         String language = ((MWLConnect) plugin).getDiscordConfig().getString("language", "en");
-        if (language == null || language.isBlank()) {
+        if (language.isBlank()) {
             return getAvailableLanguages().get(0);
         }
         return getAvailableLanguages().stream()

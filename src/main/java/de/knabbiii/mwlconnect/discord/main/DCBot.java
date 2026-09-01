@@ -25,6 +25,7 @@ public class DCBot {
     private static final Logger LOGGER = Logger.getLogger("DiscordBot");
     private final SetupListener setupListener;
     private final ManageListener manageListener;
+    private final FeaturesListener featuresListener;
     private final ApplicationListener applicationListener;
     private final InfoListener infoListener;
     private final WhitelistListener whitelistListener;
@@ -39,6 +40,7 @@ public class DCBot {
         this.setupListener = new SetupListener(messages);
         this.manageListener = new ManageListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi(),
                 MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
+        this.featuresListener = new FeaturesListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.applicationListener = new ApplicationListener(messages, MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
         this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
         this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi(),
@@ -83,6 +85,7 @@ public class DCBot {
     private void registerEvents(JDABuilder builder) {
         builder.addEventListeners(setupListener);
         builder.addEventListeners(manageListener);
+        builder.addEventListeners(featuresListener);
         builder.addEventListeners(applicationListener);
         builder.addEventListeners(whitelistListener);
         builder.addEventListeners(whitelistAutocompleteListener);
@@ -106,6 +109,10 @@ public class DCBot {
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 
                         Commands.slash("manage", "Open the management panel")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.slash("features", "Manage plugin features")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 

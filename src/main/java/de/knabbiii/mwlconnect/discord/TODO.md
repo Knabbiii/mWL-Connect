@@ -3,4 +3,6 @@
 - [x] Duration angeben mit d/h/m/s
 - [ ] Log Nachrichten Schmaler und simpler halten
 - [ ] dritter Knopf beim Review (Annehmen/Ablehnen/Ablehnen mit Grund)
-- [ ] /features Command und manage Command anpassen -> Verschieben der Features z.B. Whitelist aktivieren/deaktivieren, Bewerbungen an/aus in den /features Command 
+- [x] /features Command und manage Command anpassen -> Verschieben der Features z.B. Whitelist aktivieren/deaktivieren, Bewerbungen an/aus in den /features Command 
+- [ ] Zeitangaben durch richtige Discord timestamps ersetzen in jeder Component
+- [ ] Tempban in Whitelist -> Spieler erhält Rolle "Tempban" und hat nur bestimmten Zugriff auf den Discord Server -> Tempban wird abgezogen von Temp Whitelist Zeit
