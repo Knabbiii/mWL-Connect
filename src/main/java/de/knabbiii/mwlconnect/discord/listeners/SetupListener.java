@@ -43,7 +43,7 @@ public class SetupListener extends ListenerAdapter {
     }
 
     private Container buildSetupContainer(String guildID) {
-        boolean applicationEnabled = MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false);
+        boolean applicationEnabled = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false);
         boolean logSet = isChannelSet(guildID, "LogChannel");
         boolean appSet = isChannelSet(guildID, "ApplicationChannel");
         boolean reviewSet = isChannelSet(guildID, "ReviewChannel");
@@ -175,7 +175,7 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupBewerbungsChannel" -> {
-                if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+                if (!MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false)) {
                     e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
                     return;
                 }
@@ -198,7 +198,7 @@ public class SetupListener extends ListenerAdapter {
             }
 
             case "setupReviewChannel" -> {
-                if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+                if (!MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false)) {
                     e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
                     return;
                 }
@@ -237,10 +237,9 @@ public class SetupListener extends ListenerAdapter {
     public void onStringSelectInteraction(@NonNull StringSelectInteractionEvent e) {
         if ("setupLanguage".equals(e.getComponentId())) {
             String selected = e.getValues().isEmpty() ? "en" : e.getValues().get(0);
-            var config = MWLConnect.getPlugin(MWLConnect.class).getConfig();
-            config.set("discord.language", selected);
+            var config = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig();
             config.set("language", selected);
-            MWLConnect.getPlugin(MWLConnect.class).saveConfig();
+            MWLConnect.getPlugin(MWLConnect.class).saveDiscordConfig();
             messages.reload();
             e.editComponents(buildSetupContainer(e.getGuild() != null ? e.getGuild().getId() : null))
                     .useComponentsV2(true)
@@ -251,7 +250,7 @@ public class SetupListener extends ListenerAdapter {
 
     @Override
     public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
-        if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)
+        if (!MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false)
                 && ("chooseApplicationChannel".equals(e.getComponentId()) || "chooseReviewChannel".equals(e.getComponentId()))) {
             e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
             return;
@@ -266,7 +265,7 @@ public class SetupListener extends ListenerAdapter {
 
     private void handleChannelSelection(@NonNull EntitySelectInteractionEvent e, String channelType) {
         if ("ApplicationChannel".equals(channelType) || "ReviewChannel".equals(channelType)) {
-            if (!MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+            if (!MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false)) {
                 e.reply(messages.get("discord.application.disabled")).setEphemeral(true).queue();
                 return;
             }
@@ -276,7 +275,7 @@ public class SetupListener extends ListenerAdapter {
         String guildID = Objects.requireNonNull(e.getGuild()).getId();
         insertChannelInfo(channelID, guildID, channelType);
 
-        if ("ApplicationChannel".equals(channelType) && MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", false)) {
+        if ("ApplicationChannel".equals(channelType) && MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", false)) {
             sendApplicationPrompt(e.getJDA(), guildID, channelID);
         }
 

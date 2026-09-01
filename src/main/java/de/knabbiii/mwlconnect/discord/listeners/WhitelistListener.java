@@ -2,6 +2,8 @@ package de.knabbiii.mwlconnect.discord.listeners;
 
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.utils.AccountHandler;
+import de.knabbiii.mwlconnect.utils.DurationParser;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -25,10 +27,12 @@ import java.util.concurrent.TimeUnit;
 public class WhitelistListener extends ListenerAdapter {
     private final Messages messages;
     private final WhitelistAPI whitelistApi;
+    private final AccountHandler accountHandler;
 
-    public WhitelistListener(Messages messages, WhitelistAPI whitelistApi) {
+    public WhitelistListener(Messages messages, WhitelistAPI whitelistApi, AccountHandler accountHandler) {
         this.messages = messages;
         this.whitelistApi = whitelistApi;
+        this.accountHandler = accountHandler;
     }
 
     @Override
@@ -62,6 +66,8 @@ public class WhitelistListener extends ListenerAdapter {
         }
 
         OptionMapping uuidOption = e.getOption("uuid");
+        OptionMapping userOption = e.getOption("user");
+        String discordUserId = userOption == null ? null : userOption.getAsUser().getId();
         if (uuidOption != null) {
             UUID uuid = parseUuid(uuidOption.getAsString(), e);
             if (uuid == null) {
@@ -70,6 +76,7 @@ public class WhitelistListener extends ListenerAdapter {
 
             runOnMainThread(() -> whitelistApi.addPlayer(uuid, name), success -> {
                 if (success) {
+                    accountHandler.matchAccount(name, discordUserId);
                     replyPlayerEmbed(e, msg("discord.whitelist.add.title_success"), msg("discord.whitelist.add.success", "name", name), true, name, uuid,
                             System.currentTimeMillis(), -1L, "Permanent");
                     logWhitelistAction(e, "add", name, uuid, true, "dauerhaft");
@@ -86,6 +93,7 @@ public class WhitelistListener extends ListenerAdapter {
         runAsyncAndReplyToDiscord(addFuture,
                 success -> {
                     if (success) {
+                        accountHandler.matchAccount(name, discordUserId);
                         replyPlayerEmbed(e, msg("discord.whitelist.add.title_success"), msg("discord.whitelist.add.success_name", "name", name), true, name, null,
                                 null, null, "Resolved via Mojang");
                     } else {
@@ -103,7 +111,6 @@ public class WhitelistListener extends ListenerAdapter {
     private void handleRemove(@NonNull SlashCommandInteractionEvent e) {
         String name = getRequiredString(e, "name");
         OptionMapping uuidOption = e.getOption("uuid");
-
         if (uuidOption != null) {
             UUID uuid = parseUuid(uuidOption.getAsString(), e);
             if (uuid == null) {
@@ -112,6 +119,7 @@ public class WhitelistListener extends ListenerAdapter {
 
             runOnMainThread(() -> whitelistApi.removePlayer(uuid), success -> {
                 if (success) {
+                    accountHandler.removeAccountAndKick(name, uuid, "discord.whitelist.kick_removed");
                     replyPlayerEmbed(e, msg("discord.whitelist.remove.title_success"), msg("discord.whitelist.remove.uuid_success", "uuid", uuid.toString()), true, null, uuid,
                             null, null, "UUID-based");
                 } else {
@@ -130,6 +138,7 @@ public class WhitelistListener extends ListenerAdapter {
         runAsyncAndReplyToDiscord(whitelistApi.removePlayer(name),
                 success -> {
                     if (success) {
+                        accountHandler.removeAccountAndKick(name, null, "discord.whitelist.kick_removed");
                         replyPlayerEmbed(e, msg("discord.whitelist.remove.title_success"), msg("discord.whitelist.remove.success", "name", name), true, name, null,
                                 null, null, "Name-based");
                     } else {
@@ -147,6 +156,8 @@ public class WhitelistListener extends ListenerAdapter {
     private void handleAddTemp(@NonNull SlashCommandInteractionEvent e) {
         String name = getRequiredString(e, "name");
         OptionMapping uuidOption = e.getOption("uuid");
+        OptionMapping userOption = e.getOption("user");
+        String discordUserId = userOption == null ? null : userOption.getAsUser().getId();
 
         long durationMs = parseDurationMs(e);
         if (durationMs <= 0) {
@@ -161,6 +172,7 @@ public class WhitelistListener extends ListenerAdapter {
             }
             runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name == null ? "" : name, durationMs), success -> {
                 if (success) {
+                    accountHandler.matchAccount(name == null ? uuid.toString() : name, discordUserId);
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
@@ -181,6 +193,7 @@ public class WhitelistListener extends ListenerAdapter {
         runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
             runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name, durationMs), success -> {
                 if (success) {
+                    accountHandler.matchAccount(name, discordUserId);
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
                     logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
@@ -547,16 +560,23 @@ public class WhitelistListener extends ListenerAdapter {
             return -1L;
         }
 
-        double minutes = option.getAsDouble();
-        if (minutes <= 0) {
-            return -1L;
-        }
-
-        return (long) (minutes * 60_000L);
+        return DurationParser.parseMillis(option.getAsString());
     }
 
     private String formatMinutes(long durationMs) {
-        long minutes = durationMs / 60_000L;
-        return minutes + " minute(s)";
+        long seconds = durationMs / 1_000L;
+        long days = seconds / 86_400L;
+        seconds %= 86_400L;
+        long hours = seconds / 3_600L;
+        seconds %= 3_600L;
+        long minutes = seconds / 60L;
+        seconds %= 60L;
+
+        StringBuilder result = new StringBuilder();
+        if (days > 0) result.append(days).append('d').append(' ');
+        if (hours > 0) result.append(hours).append('h').append(' ');
+        if (minutes > 0) result.append(minutes).append('m').append(' ');
+        if (seconds > 0 || result.isEmpty()) result.append(seconds).append('s');
+        return result.toString().trim();
     }
 }

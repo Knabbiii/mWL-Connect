@@ -40,6 +40,9 @@ public class WhitelistAutocompleteListener extends ListenerAdapter {
         Bukkit.getScheduler().runTask(MWLConnect.getPlugin(MWLConnect.class), () -> {
             List<Command.Choice> choices = new ArrayList<>();
             for (Object entry : whitelistApi.getAll()) {
+                if (!isActiveEntry(entry)) {
+                    continue;
+                }
                 String name = resolveName(entry);
                 if (name == null || name.isBlank()) {
                     continue;
@@ -54,6 +57,22 @@ public class WhitelistAutocompleteListener extends ListenerAdapter {
             }
             e.replyChoices(choices).queue();
         });
+    }
+
+    private boolean isActiveEntry(Object entry) {
+        if (entry == null) {
+            return false;
+        }
+        try {
+            Object permanent = entry.getClass().getMethod("isPermanent").invoke(entry);
+            if (permanent instanceof Boolean bool && bool) {
+                return true;
+            }
+            Object expiresAt = entry.getClass().getMethod("getExpiresAt").invoke(entry);
+            return expiresAt instanceof Number number && number.longValue() > System.currentTimeMillis();
+        } catch (ReflectiveOperationException ignored) {
+            return true;
+        }
     }
 
     private String resolveName(Object entry) {

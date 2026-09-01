@@ -8,6 +8,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.utils.AccountHandler;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -31,25 +32,25 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.time.Instant;
-import java.util.Objects;
-import java.util.UUID;
 
 public class ApplicationListener extends ListenerAdapter {
     private static final String MODAL_ID = "application-modal";
     private static final String REJECT_MODAL_ID = "application-reject-modal";
     private final Messages messages;
+    private final AccountHandler accountHandler;
     private final Gson gson = new GsonBuilder().setPrettyPrinting().create();
 
-    public ApplicationListener(Messages messages) {
+    public ApplicationListener(Messages messages, AccountHandler accountHandler) {
         this.messages = messages;
+        this.accountHandler = accountHandler;
     }
 
     public boolean isApplicationEnabled() {
-        return MWLConnect.getPlugin(MWLConnect.class).getConfig().getBoolean("application.enabled", true);
+        return MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getBoolean("application.enabled", true);
     }
 
     public int getMinAge() {
-        return MWLConnect.getPlugin(MWLConnect.class).getConfig().getInt("application.min-age", 18);
+        return MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig().getInt("application.min-age", 18);
     }
 
     @Override
@@ -281,6 +282,7 @@ public class ApplicationListener extends ListenerAdapter {
                 WhitelistAPI whitelistApi = MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi();
                 boolean success = whitelistApi.addPlayer(uuid, name);
                 if (success) {
+                    accountHandler.matchAccount(name, targetUserId);
                     updateApplicationStatus(guildId, targetUserId, "accepted");
                     deleteReviewMessage(guildId, targetUserId, e.getJDA());
                     target.openPrivateChannel()

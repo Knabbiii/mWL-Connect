@@ -2,12 +2,7 @@ package de.knabbiii.mwlconnect.discord.main;
 
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
-import de.knabbiii.mwlconnect.discord.listeners.ApplicationListener;
-import de.knabbiii.mwlconnect.discord.listeners.InfoListener;
-import de.knabbiii.mwlconnect.discord.listeners.ManageListener;
-import de.knabbiii.mwlconnect.discord.listeners.SetupListener;
-import de.knabbiii.mwlconnect.discord.listeners.WhitelistAutocompleteListener;
-import de.knabbiii.mwlconnect.discord.listeners.WhitelistListener;
+import de.knabbiii.mwlconnect.discord.listeners.*;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
@@ -42,10 +37,12 @@ public class DCBot {
     public DCBot(Messages messages, WhitelistAPI whitelistApi) {
         this.messages = messages;
         this.setupListener = new SetupListener(messages);
-        this.manageListener = new ManageListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
-        this.applicationListener = new ApplicationListener(messages);
+        this.manageListener = new ManageListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi(),
+                MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
+        this.applicationListener = new ApplicationListener(messages, MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
         this.infoListener = new InfoListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
-        this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
+        this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi(),
+                MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
         this.whitelistAutocompleteListener = new WhitelistAutocompleteListener(MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
     }
 
@@ -132,7 +129,9 @@ public class DCBot {
                                                         // Adds Player to the Whitelist via Command
                                                         new SubcommandData("add", "Add a player to the whitelist")
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to whitelist", true)
+                                                                .addOption(OptionType.USER, "user", "The Discord user linked to this Minecraft account", false)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist", false),
+
 
                                                         // Removes Player from the Whitelist via Command
                                                         new SubcommandData("remove", "Remove a player from the whitelist")
@@ -143,21 +142,23 @@ public class DCBot {
                                                         // Adds Player temporarily to the Whitelist via Command
                                                         new SubcommandData("addtemp", "Add a player to the whitelist temporarily")
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to whitelist temporarily", true, true)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true)
+                                                                .addOption(OptionType.STRING, "duration", "Duration, e.g. 2d 4h 30m 10s", true)
+                                                                .addOption(OptionType.USER, "user", "The Discord user linked to this Minecraft account", false)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to whitelist temporarily", false),
+
 
 
                                                         // Sets Player temp Whitelist time via Command
                                                         new SubcommandData("settemp", "Set a player's temporary whitelist status")
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to set the temporary whitelist status for", true, true)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player should be whitelisted temporarily", true)
+                                                                .addOption(OptionType.STRING, "duration", "Duration, e.g. 2d 4h 30m 10s", true)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to set the temporary whitelist status for", false),
 
 
                                                         // Extends Player temp Whitelist time via Command
                                                         new SubcommandData("extendtemp", "Extend a player's temporary whitelist status")
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to extend the temporary whitelist status for", true, true)
-                                                                .addOption(OptionType.NUMBER, "duration", "The duration in minutes for which the player's temporary whitelist status should be extended", true)
+                                                                .addOption(OptionType.STRING, "duration", "Duration, e.g. 2d 4h 30m 10s", true)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to extend the temporary whitelist status for", false),
 
 

@@ -73,17 +73,39 @@ public class InfoListener extends ListenerAdapter {
     }
 
     private int getTotalWhitelistEntries() {
-        return whitelistAPI.getWhitelistSize();
+        int total = 0;
+        for (Object entry : whitelistAPI.getAll()) {
+            if (isActiveEntry(entry)) {
+                total++;
+            }
+        }
+        return total;
     }
 
     private int getPermanentWhitelistEntries() {
         int permanentEntries = 0;
         for (Object entry : whitelistAPI.getAll()) {
-            if (isPermanentEntry(entry)) {
+            if (isActiveEntry(entry) && isPermanentEntry(entry)) {
                 permanentEntries++;
             }
         }
         return permanentEntries;
+    }
+
+    private boolean isActiveEntry(Object entry) {
+        if (entry == null) {
+            return false;
+        }
+        if (isPermanentEntry(entry)) {
+            return true;
+        }
+
+        try {
+            Object value = entry.getClass().getMethod("getExpiresAt").invoke(entry);
+            return value instanceof Number number && number.longValue() > System.currentTimeMillis();
+        } catch (ReflectiveOperationException ignored) {
+            return true;
+        }
     }
 
     private boolean isPermanentEntry(Object entry) {

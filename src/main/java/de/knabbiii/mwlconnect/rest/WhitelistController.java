@@ -86,8 +86,12 @@ public class WhitelistController {
         UUID uuid = parseUuid(ctx);
         if (uuid == null) return;
 
-        onMainThread(ctx, () -> api.removePlayer(uuid), removed -> {
-            if (removed) {
+        onMainThread(ctx, () -> {
+            String name = api.getEntry(uuid).map(entry -> entry.getName()).orElse(null);
+            return new RemovalResult(api.removePlayer(uuid), name);
+        }, result -> {
+            if (result.removed()) {
+                plugin.getAccountHandler().removeAccountAndKick(result.name(), uuid, "discord.whitelist.kick_removed");
                 logIfEnabled(messages.get("[mWL-Connect] rest-api-player-removed", "uuid", uuid.toString()));
                 ctx.status(200).json(new SuccessResponse(true));
             } else {
@@ -165,6 +169,9 @@ public class WhitelistController {
     }
 
     private record CheckResponse(boolean whitelisted) {
+    }
+
+    private record RemovalResult(boolean removed, String name) {
     }
 
     private record StatusResponse(boolean enabled) {

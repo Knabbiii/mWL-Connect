@@ -2,6 +2,8 @@ package de.knabbiii.mwlconnect.discord.listeners;
 
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
+import de.knabbiii.mwlconnect.utils.DurationParser;
+import de.knabbiii.mwlconnect.utils.AccountHandler;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -10,6 +12,7 @@ import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.section.Section;
 import net.dv8tion.jda.api.components.selections.StringSelectMenu;
+import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
 import net.dv8tion.jda.api.components.separator.Separator;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.textinput.TextInput;
@@ -18,6 +21,7 @@ import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.modals.Modal;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -36,10 +40,12 @@ import java.util.UUID;
 public class ManageListener extends ListenerAdapter {
     private final Messages messages;
     private final WhitelistAPI whitelistApi;
+    private final AccountHandler accountHandler;
 
-    public ManageListener(Messages messages, WhitelistAPI whitelistApi) {
+    public ManageListener(Messages messages, WhitelistAPI whitelistApi, AccountHandler accountHandler) {
         this.messages = messages;
         this.whitelistApi = whitelistApi;
+        this.accountHandler = accountHandler;
     }
 
     @Override
@@ -69,8 +75,8 @@ public class ManageListener extends ListenerAdapter {
         switch (componentId) {
             case "manage-toggle-app" -> toggleApplication(e);
             case "manage-toggle-whitelist" -> toggleWhitelist(e);
-            case "manage-add-player" -> e.replyModal(buildPlayerModal("manage-modal:add", "Add player")).queue();
-            case "manage-addtemp-player" -> e.replyModal(buildTempModal("manage-modal:addtemp", "Add temporary whitelist")).queue();
+            case "manage-add-player" -> e.editComponents(buildUserSelectionContainer("add")).useComponentsV2(true).queue();
+            case "manage-addtemp-player" -> e.editComponents(buildUserSelectionContainer("addtemp")).useComponentsV2(true).queue();
             case "manage-remove-player" -> e.editComponents(buildSelectionContainer("remove")).useComponentsV2(true).queue();
             case "manage-settemp-player" -> e.editComponents(buildSelectionContainer("settemp")).useComponentsV2(true).queue();
             case "manage-extendtemp-player" -> e.editComponents(buildSelectionContainer("extendtemp")).useComponentsV2(true).queue();
@@ -86,6 +92,31 @@ public class ManageListener extends ListenerAdapter {
                     // handled by StringSelectInteraction
                 }
             }
+        }
+    }
+
+    @Override
+    public void onEntitySelectInteraction(@NonNull EntitySelectInteractionEvent e) {
+        String componentId = e.getComponentId();
+        if (componentId == null || !componentId.startsWith("manage-user-select:")) {
+            return;
+        }
+
+        String action = componentId.substring("manage-user-select:".length());
+        if (!action.equals("add") && !action.equals("addtemp")) {
+            return;
+        }
+
+        List<net.dv8tion.jda.api.entities.User> users = e.getMentions().getUsers();
+        if (users.isEmpty()) {
+            return;
+        }
+
+        String userId = users.get(0).getId();
+        if ("add".equals(action)) {
+            e.replyModal(buildPlayerModal("manage-modal:add:" + userId, "Add player")).queue();
+        } else {
+            e.replyModal(buildTempModal("manage-modal:addtemp:" + userId, "Add temporary whitelist")).queue();
         }
     }
 
@@ -117,30 +148,59 @@ public class ManageListener extends ListenerAdapter {
             return;
         }
 
-        String action = modalId.substring("manage-modal:".length());
+        String actionData = modalId.substring("manage-modal:".length());
+        String[] actionParts = actionData.split(":", 2);
+        String action = actionParts[0];
+        String discordUserId = actionParts.length > 1 ? actionParts[1] : null;
         String name = e.getValue("playerName") == null ? "" : e.getValue("playerName").getAsString();
         name = name == null ? "" : name.trim();
         if (name.isBlank()) {
-            e.reply(messages.get("discord.manage.invalid_player")).setEphemeral(true).queue();
+            replyManageResult(e, messages.get("discord.manage.invalid_player"));
             return;
         }
 
         switch (action) {
-            case "add" -> handleAddPlayer(e, name);
-            case "addtemp" -> handleTempAction(e, name, "addtemp");
-            case "settemp" -> handleTempAction(e, name, "settemp");
-            case "extendtemp" -> handleTempAction(e, name, "extendtemp");
+            case "add" -> handleAddPlayer(e, name, discordUserId);
+            case "addtemp" -> handleTempAction(e, name, "addtemp", discordUserId);
+            case "settemp" -> handleTempAction(e, name, "settemp", null);
+            case "extendtemp" -> handleTempAction(e, name, "extendtemp", null);
             default -> {}
         }
     }
 
+    private Container buildUserSelectionContainer(String action) {
+        EntitySelectMenu menu = EntitySelectMenu.create(
+                        "manage-user-select:" + action,
+                        EntitySelectMenu.SelectTarget.USER)
+                .setPlaceholder(messages.get("discord.manage.user_select_placeholder"))
+                .setMinValues(1)
+                .setMaxValues(1)
+                .build();
+
+        return Container.of(
+                TextDisplay.of("**" + messages.get("discord.manage.select_user") + "**"),
+                net.dv8tion.jda.api.components.actionrow.ActionRow.of(menu),
+                net.dv8tion.jda.api.components.actionrow.ActionRow.of(
+                        Button.secondary("manage-back", messages.get("discord.manage.back")))
+        );
+    }
+
     private Container buildManageContainer() {
-        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getConfig();
+        return buildManageContainer(null);
+    }
+
+    private Container buildManageContainer(String notice) {
+        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig();
         boolean applicationEnabled = config.getBoolean("application.enabled", false);
         boolean whitelistEnabled = whitelistApi.isWhitelistEnabled();
 
-        return Container.of(
-                TextDisplay.of("**" + messages.get("discord.manage.title") + "**"),
+        List<net.dv8tion.jda.api.components.container.ContainerChildComponent> components = new ArrayList<>();
+        components.add(TextDisplay.of("**" + messages.get("discord.manage.title") + "**"));
+        if (notice != null && !notice.isBlank()) {
+            components.add(TextDisplay.of(notice));
+            components.add(Separator.createDivider(Separator.Spacing.SMALL));
+        }
+        components.addAll(List.of(
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(
                         Button.primary("manage-toggle-app", applicationEnabled ? messages.get("discord.manage.disable_application") : messages.get("discord.manage.enable_application")),
@@ -161,8 +221,9 @@ public class ManageListener extends ListenerAdapter {
                         Button.primary("manage-settemp-player", messages.get("discord.manage.temp_set")),
                         Button.primary("manage-extendtemp-player", messages.get("discord.manage.temp_extend")),
                         Button.danger("manage-close", messages.get("discord.manage.close"))
-                )
-        );
+                )));
+
+        return Container.of(components);
     }
 
     private Container buildSelectionContainer(String action) {
@@ -216,7 +277,7 @@ public class ManageListener extends ListenerAdapter {
         return Modal.create(modalId, title)
                 .addComponents(
                         Label.of(messages.get("discord.manage.player_name"), nameBuilder.build()),
-                        Label.of(messages.get("discord.manage.duration_minutes"),
+                        Label.of(messages.get("discord.manage.duration"),
                                 TextInput.create("durationMinutes", TextInputStyle.SHORT)
                                         .setPlaceholder(messages.get("discord.manage.duration_placeholder"))
                                         .setRequired(true)
@@ -228,10 +289,10 @@ public class ManageListener extends ListenerAdapter {
     }
 
     private void toggleApplication(ButtonInteractionEvent e) {
-        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getConfig();
+        FileConfiguration config = MWLConnect.getPlugin(MWLConnect.class).getDiscordConfig();
         boolean enabled = !config.getBoolean("application.enabled", false);
         config.set("application.enabled", enabled);
-        MWLConnect.getPlugin(MWLConnect.class).saveConfig();
+        MWLConnect.getPlugin(MWLConnect.class).saveDiscordConfig();
         logManageAction(e, "application", null, null, true, statusLabel(enabled));
         e.editComponents(buildManageContainer()).useComponentsV2(true).queue();
     }
@@ -243,38 +304,31 @@ public class ManageListener extends ListenerAdapter {
         e.editComponents(buildManageContainer()).useComponentsV2(true).queue();
     }
 
-    private void handleAddPlayer(ModalInteractionEvent e, String name) {
+    private void handleAddPlayer(ModalInteractionEvent e, String name, String discordUserId) {
         whitelistApi.addPlayer(name).whenComplete((success, error) -> {
             if (error != null || !Boolean.TRUE.equals(success)) {
                 logManageAction(e, "add", name, null, false, error == null ? "Whitelist update failed" : error.getMessage());
-                e.reply(messages.get("discord.manage.add_failed", "name", name)).setEphemeral(true).queue();
+                replyManageResult(e, messages.get("discord.manage.add_failed", "name", name));
                 return;
             }
+            accountHandler.matchAccount(name, discordUserId);
             resolveNameToUuid(name, uuid -> logManageAction(e, "add", name, uuid, true, "Permanent"));
-            e.reply(messages.get("discord.manage.add_success", "name", name)).setEphemeral(true).queue();
+            replyManageResult(e, messages.get("discord.manage.add_success", "name", name));
         });
     }
 
-    private void handleTempAction(ModalInteractionEvent e, String name, String action) {
+    private void handleTempAction(ModalInteractionEvent e, String name, String action, String discordUserId) {
         String durationText = e.getValue("durationMinutes") == null ? "" : e.getValue("durationMinutes").getAsString();
-        double minutes;
-        try {
-            minutes = Double.parseDouble(durationText.trim());
-        } catch (NumberFormatException ex) {
-            e.reply(messages.get("discord.manage.invalid_duration")).setEphemeral(true).queue();
+        long durationMs = DurationParser.parseMillis(durationText);
+        if (durationMs <= 0) {
+            replyManageResult(e, messages.get("discord.manage.invalid_duration"));
             return;
         }
 
-        if (minutes <= 0) {
-            e.reply(messages.get("discord.manage.invalid_duration")).setEphemeral(true).queue();
-            return;
-        }
-
-        long durationMs = (long) (minutes * 60_000L);
         UUIDUtil.getOnlineUuidAsync(name).whenComplete((uuid, error) -> {
             if (error != null || uuid == null) {
                 logManageAction(e, action, name, null, false, error == null ? "Player could not be resolved" : error.getMessage());
-                e.reply(messages.get("discord.manage.player_not_found", "name", name)).setEphemeral(true).queue();
+                replyManageResult(e, messages.get("discord.manage.player_not_found", "name", name));
                 return;
             }
 
@@ -287,23 +341,26 @@ public class ManageListener extends ListenerAdapter {
             }
 
             if (success) {
-                logManageAction(e, action, name, uuid, true, minutes + " minute(s)");
+                if ("addtemp".equals(action)) {
+                    accountHandler.matchAccount(name, discordUserId);
+                }
+                logManageAction(e, action, name, uuid, true, durationText.trim());
                 String template = switch (action) {
                     case "addtemp" -> "discord.manage.addtemp_success";
                     case "settemp" -> "discord.manage.settemp_success";
                     case "extendtemp" -> "discord.manage.extendtemp_success";
                     default -> "discord.manage.generic_success";
                 };
-                e.reply(messages.get(template, "name", name, "duration", String.valueOf((int) minutes))).setEphemeral(true).queue();
+                replyManageResult(e, messages.get(template, "name", name, "duration", durationText.trim()));
             } else {
-                logManageAction(e, action, name, uuid, false, minutes + " minute(s)");
+                logManageAction(e, action, name, uuid, false, durationText.trim());
                 String template = switch (action) {
                     case "addtemp" -> "discord.manage.addtemp_failed";
                     case "settemp" -> "discord.manage.settemp_failed";
                     case "extendtemp" -> "discord.manage.extendtemp_failed";
                     default -> "discord.manage.generic_failed";
                 };
-                e.reply(messages.get(template, "name", name, "duration", String.valueOf((int) minutes))).setEphemeral(true).queue();
+                replyManageResult(e, messages.get(template, "name", name, "duration", durationText.trim()));
             }
         });
     }
@@ -312,12 +369,27 @@ public class ManageListener extends ListenerAdapter {
         whitelistApi.removePlayer(name).whenComplete((success, error) -> {
             if (error != null || !Boolean.TRUE.equals(success)) {
                 logManageAction(e, "remove", name, null, false, error == null ? "Whitelist update failed" : error.getMessage());
-                e.reply(messages.get("discord.manage.remove_failed", "name", name)).setEphemeral(true).queue();
+                replyManageResult(e, messages.get("discord.manage.remove_failed", "name", name));
                 return;
             }
-            resolveNameToUuid(name, uuid -> logManageAction(e, "remove", name, uuid, true, "Manage panel"));
-            e.reply(messages.get("discord.manage.remove_success", "name", name)).setEphemeral(true).queue();
+            resolveNameToUuid(name, uuid -> {
+                accountHandler.removeAccountAndKick(name, uuid, "discord.whitelist.kick_removed");
+                logManageAction(e, "remove", name, uuid, true, "Manage panel");
+            });
+            replyManageResult(e, messages.get("discord.manage.remove_success", "name", name));
         });
+    }
+
+    private void replyManageResult(ModalInteractionEvent e, String message) {
+        e.editComponents(buildManageContainer(message))
+                .useComponentsV2(true)
+                .queue();
+    }
+
+    private void replyManageResult(StringSelectInteractionEvent e, String message) {
+        e.editComponents(buildManageContainer(message))
+                .useComponentsV2(true)
+                .queue();
     }
 
     private void logManageAction(Object interaction, String action, String name, UUID uuid, boolean success, String details) {
@@ -396,12 +468,31 @@ public class ManageListener extends ListenerAdapter {
     private List<String> getWhitelistedNames() {
         List<String> names = new ArrayList<>();
         for (Object entry : whitelistApi.getAll()) {
+            if (!isActiveEntry(entry)) {
+                continue;
+            }
             String name = resolveEntryName(entry);
             if (name != null && !name.isBlank()) {
                 names.add(name);
             }
         }
         return names;
+    }
+
+    private boolean isActiveEntry(Object entry) {
+        if (entry == null) {
+            return false;
+        }
+        try {
+            Object permanent = entry.getClass().getMethod("isPermanent").invoke(entry);
+            if (permanent instanceof Boolean bool && bool) {
+                return true;
+            }
+            Object expiresAt = entry.getClass().getMethod("getExpiresAt").invoke(entry);
+            return expiresAt instanceof Number number && number.longValue() > System.currentTimeMillis();
+        } catch (ReflectiveOperationException ignored) {
+            return true;
+        }
     }
 
     private String resolveEntryName(Object entry) {

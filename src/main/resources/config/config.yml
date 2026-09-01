@@ -1,0 +1,5 @@
+rest-api:
+  enabled: true
+  port: 8150
+  token: "GENERATED_ON_FIRST_START"
+  logging: true

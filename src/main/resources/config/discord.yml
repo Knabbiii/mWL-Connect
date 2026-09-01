@@ -1,0 +1,8 @@
+enabled: false
+token: ""
+guildID: ""
+language: "en"
+
+application:
+  enabled: false
+  min-age: 18

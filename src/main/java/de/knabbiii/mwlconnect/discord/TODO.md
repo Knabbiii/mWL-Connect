@@ -1,6 +1,6 @@
-- [ ] Minecraft Account to Discord Account matching -> JSON-Datei
+- [x] Minecraft Account to Discord Account matching -> JSON-Datei
 - [ ] User Context Hinzufügen (permanent/temporär), Whitelist verlängern, Whitelist entfernen, temporäre Whitelist erweitern
-- [ ] Duration angeben mit d/h/m/s
+- [x] Duration angeben mit d/h/m/s
 - [ ] Log Nachrichten Schmaler und simpler halten
 - [ ] dritter Knopf beim Review (Annehmen/Ablehnen/Ablehnen mit Grund)
 - [ ] /features Command und manage Command anpassen -> Verschieben der Features z.B. Whitelist aktivieren/deaktivieren, Bewerbungen an/aus in den /features Command 
