@@ -20,6 +20,7 @@ import java.lang.reflect.Field;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
@@ -47,7 +48,7 @@ public class WhitelistListener extends ListenerAdapter {
 
         e.deferReply(true).queue();
 
-        switch (e.getSubcommandName()) {
+        switch (Objects.requireNonNull(e.getSubcommandName())) {
             case "add" -> handleAdd(e);
             case "remove" -> handleRemove(e);
             case "addtemp" -> handleAddTemp(e);

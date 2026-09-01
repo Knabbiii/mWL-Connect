@@ -56,9 +56,6 @@ public class ApplicationListener extends ListenerAdapter {
     @Override
     public void onButtonInteraction(@NonNull ButtonInteractionEvent e) {
         String componentId = e.getComponentId();
-        if (componentId == null) {
-            return;
-        }
 
         if (componentId.startsWith("application-accept-")) {
             handleReviewDecision(e, true);
@@ -89,7 +86,7 @@ public class ApplicationListener extends ListenerAdapter {
     @Override
     public void onModalInteraction(@NonNull ModalInteractionEvent e) {
         String modalId = e.getModalId();
-        if (modalId != null && modalId.startsWith(REJECT_MODAL_ID + ":")) {
+        if (modalId.startsWith(REJECT_MODAL_ID + ":")) {
             handleRejectModal(e);
             return;
         }

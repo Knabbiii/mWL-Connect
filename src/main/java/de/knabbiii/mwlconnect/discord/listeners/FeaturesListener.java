@@ -45,9 +45,9 @@ public class FeaturesListener extends ListenerAdapter {
             case "features-toggle-whitelist" -> toggleWhitelist(e);
             case "features-close" -> {
                 e.deferEdit().queue();
-                if (e.getMessage() != null) {
-                    e.getMessage().delete().queue(null, ignored -> {});
-                }
+                e.getMessage();
+                e.getMessage().delete().queue(null, ignored -> {
+                });
             }
             default -> {
             }
