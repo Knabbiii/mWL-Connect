@@ -503,7 +503,6 @@ public class ApplicationListener extends ListenerAdapter {
         }
 
         builder.setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128")
-                .setFooter(messages.get("discord.application.review.footer"))
                 .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(builder.build()).queue();

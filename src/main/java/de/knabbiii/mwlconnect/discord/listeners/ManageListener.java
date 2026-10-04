@@ -424,8 +424,7 @@ public class ManageListener extends ListenerAdapter {
             embed.addField(messages.get("discord.whitelist.log.details"), details, false);
         }
 
-        embed.setFooter(messages.get("discord.whitelist.log.footer"))
-                .setTimestamp(Instant.now());
+        embed.setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {});
     }

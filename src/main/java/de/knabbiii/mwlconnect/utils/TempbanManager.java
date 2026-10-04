@@ -389,8 +389,7 @@ public class TempbanManager {
             embed.setThumbnail("https://mc-heads.net/avatar/" + mcName + "/128");
         }
 
-        embed.setFooter(messages.get("discord.whitelist.log.footer"))
-                .setTimestamp(Instant.now());
+        embed.setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {});
     }
@@ -419,8 +418,7 @@ public class TempbanManager {
             embed.setThumbnail("https://mc-heads.net/avatar/" + mcName + "/128");
         }
 
-        embed.setFooter(messages.get("discord.whitelist.log.footer"))
-                .setTimestamp(Instant.now());
+        embed.setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {});
     }
