@@ -5,6 +5,7 @@ import de.knabbiii.mwlconnect.config.RestApiConfig;
 import de.knabbiii.mwlconnect.discord.main.DCBot;
 import de.knabbiii.mwlconnect.rest.RestApiServer;
 import de.knabbiii.mwlconnect.utils.AccountHandler;
+import de.knabbiii.mwlconnect.utils.TempbanManager;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.api.WhitelistEntry;
 import net.kyori.adventure.text.Component;
@@ -31,9 +32,11 @@ public class MWLConnect extends JavaPlugin {
     private Messages messages;
     private DCBot bot;
     private AccountHandler accountHandler;
+    private TempbanManager tempbanManager;
     private FileConfiguration minecraftConfig;
     private FileConfiguration discordConfig;
     private BukkitTask whitelistExpiryTask;
+    private BukkitTask tempbanExpiryTask;
 
 
     @Override
@@ -54,7 +57,14 @@ public class MWLConnect extends JavaPlugin {
         whitelistApi = provider.getProvider();
         accountHandler = new AccountHandler(this);
         Bukkit.getPluginManager().registerEvents(accountHandler, this);
+        tempbanManager = new TempbanManager(this, messages, accountHandler, whitelistApi);
+
         whitelistExpiryTask = Bukkit.getScheduler().runTaskTimer(this, this::cleanupExpiredWhitelistEntries, 20L, 20L);
+        tempbanExpiryTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            if (bot != null && bot.getJda() != null) {
+                tempbanManager.cleanupExpiredTempbans(bot.getJda());
+            }
+        }, 20L, 20L);
 
         bot = new DCBot(messages, whitelistApi);
 
@@ -74,6 +84,9 @@ public class MWLConnect extends JavaPlugin {
         if (whitelistExpiryTask != null) {
             whitelistExpiryTask.cancel();
         }
+        if (tempbanExpiryTask != null) {
+            tempbanExpiryTask.cancel();
+        }
         if (bot != null) {
             bot.shutdownBot();
         }
@@ -88,6 +101,10 @@ public class MWLConnect extends JavaPlugin {
 
     public AccountHandler getAccountHandler() {
         return accountHandler;
+    }
+
+    public TempbanManager getTempbanManager() {
+        return tempbanManager;
     }
 
     public Messages getMessages() {

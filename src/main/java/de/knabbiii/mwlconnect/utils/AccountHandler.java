@@ -64,6 +64,50 @@ public class AccountHandler implements Listener {
         writeRoot(root);
     }
 
+    public synchronized String getMinecraftUsername(String discordUserId) {
+        if (discordUserId == null || discordUserId.isBlank()) {
+            return null;
+        }
+
+        JsonObject root = readRoot();
+        JsonArray accounts = root.getAsJsonArray("accounts");
+        String normalizedId = discordUserId.trim();
+
+        for (JsonElement element : accounts) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject account = element.getAsJsonObject();
+            String existingId = getString(account, "discordUserId");
+            if (existingId != null && existingId.trim().equals(normalizedId)) {
+                return getString(account, "minecraftUsername");
+            }
+        }
+        return null;
+    }
+
+    public synchronized String getDiscordUserId(String minecraftUsername) {
+        if (minecraftUsername == null || minecraftUsername.isBlank()) {
+            return null;
+        }
+
+        JsonObject root = readRoot();
+        JsonArray accounts = root.getAsJsonArray("accounts");
+        String normalizedName = minecraftUsername.trim().toLowerCase(Locale.ROOT);
+
+        for (JsonElement element : accounts) {
+            if (!element.isJsonObject()) {
+                continue;
+            }
+            JsonObject account = element.getAsJsonObject();
+            String existingName = getString(account, "minecraftUsername");
+            if (existingName != null && existingName.trim().toLowerCase(Locale.ROOT).equals(normalizedName)) {
+                return getString(account, "discordUserId");
+            }
+        }
+        return null;
+    }
+
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onWhitelistRemove(PlayerWhitelistRemoveEvent event) {
         removeAccountAndKick(event.getName(), event.getUuid(), "discord.whitelist.kick_removed");

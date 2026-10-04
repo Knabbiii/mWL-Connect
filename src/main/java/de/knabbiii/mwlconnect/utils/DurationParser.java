@@ -54,4 +54,20 @@ public final class DurationParser {
             return -1L;
         }
     }
+
+    public static String formatDiscordTimestamp(long epochMilli) {
+        if (epochMilli <= 0) {
+            return null;
+        }
+        long epochSeconds = epochMilli / 1000L;
+        return "<t:" + epochSeconds + ":f> (<t:" + epochSeconds + ":R>)";
+    }
+
+    public static String formatDiscordTimestamp(long epochMilli, String style) {
+        if (epochMilli <= 0) {
+            return null;
+        }
+        long epochSeconds = epochMilli / 1000L;
+        return "<t:" + epochSeconds + ":" + style + ">";
+    }
 }

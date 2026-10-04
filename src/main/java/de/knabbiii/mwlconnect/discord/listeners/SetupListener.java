@@ -47,10 +47,15 @@ public class SetupListener extends ListenerAdapter {
         boolean logSet = isChannelSet(guildID, "LogChannel");
         boolean appSet = isChannelSet(guildID, "ApplicationChannel");
         boolean reviewSet = isChannelSet(guildID, "ReviewChannel");
+        boolean tempbanRoleSet = isChannelSet(guildID, "TempbanRole");
 
         Button logButton = logSet
                 ? Button.success("setupLogChannel", "Log Channel")
                 : Button.primary("setupLogChannel", "Log Channel");
+
+        Button tempbanRoleButton = tempbanRoleSet
+                ? Button.success("setupTempbanRole", "Tempban Role")
+                : Button.primary("setupTempbanRole", "Tempban Role");
 
         Button appButton = appSet
                 ? Button.success("setupBewerbungsChannel", "Application Channel")
@@ -80,6 +85,8 @@ public class SetupListener extends ListenerAdapter {
                     Separator.createDivider(Separator.Spacing.SMALL),
                     Section.of(logButton, TextDisplay.of("**Log-Channel**")),
                     Separator.createDivider(Separator.Spacing.SMALL),
+                    Section.of(tempbanRoleButton, TextDisplay.of("**Tempban-Rolle**")),
+                    Separator.createDivider(Separator.Spacing.SMALL),
                     Section.of(appButton, TextDisplay.of("**Bewerbungs-Channel**")),
                     Separator.createDivider(Separator.Spacing.SMALL),
                     Section.of(reviewButton, TextDisplay.of("**Review-Channel**")),
@@ -92,6 +99,8 @@ public class SetupListener extends ListenerAdapter {
                 TextDisplay.of("**Setup-Menu**"),
                 Separator.createDivider(Separator.Spacing.SMALL),
                 Section.of(logButton, TextDisplay.of("**Log-Channel**")),
+                Separator.createDivider(Separator.Spacing.SMALL),
+                Section.of(tempbanRoleButton, TextDisplay.of("**Tempban-Rolle**")),
                 ActionRow.of(languageMenu),
                 ActionRow.of(Button.danger("closeSetup", "Close"))
         );
@@ -170,6 +179,24 @@ public class SetupListener extends ListenerAdapter {
                 );
 
                 e.editComponents(logChannelContainer)
+                        .useComponentsV2(true)
+                        .queue();
+            }
+
+            case "setupTempbanRole" -> {
+                EntitySelectMenu.Builder menuBuilder = EntitySelectMenu.create("chooseTempbanRole", EntitySelectMenu.SelectTarget.ROLE);
+                String currentRoleId = getChannelId(guildID, "TempbanRole");
+                if (currentRoleId != null) {
+                    menuBuilder.setDefaultValues(EntitySelectMenu.DefaultValue.role(currentRoleId));
+                }
+
+                Container tempbanRoleContainer = Container.of(
+                        TextDisplay.of(messages.get("discord.setupMenu.tempbanRoleMsg")),
+                        ActionRow.of(menuBuilder.build()),
+                        ActionRow.of(Button.primary("returnSetup", "<<"))
+                );
+
+                e.editComponents(tempbanRoleContainer)
                         .useComponentsV2(true)
                         .queue();
             }
@@ -258,6 +285,7 @@ public class SetupListener extends ListenerAdapter {
 
         switch (e.getComponentId()) {
             case "chooseLogChannel" -> handleChannelSelection(e, "LogChannel");
+            case "chooseTempbanRole" -> handleChannelSelection(e, "TempbanRole");
             case "chooseApplicationChannel" -> handleChannelSelection(e, "ApplicationChannel");
             case "chooseReviewChannel" -> handleChannelSelection(e, "ReviewChannel");
         }

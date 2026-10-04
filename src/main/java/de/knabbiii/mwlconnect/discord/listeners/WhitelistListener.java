@@ -7,19 +7,26 @@ import de.knabbiii.mwlconnect.utils.DurationParser;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.components.label.Label;
+import net.dv8tion.jda.api.components.textinput.TextInput;
+import net.dv8tion.jda.api.components.textinput.TextInputStyle;
+import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.entities.MessageEmbed;
+import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
+import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.command.UserContextInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.dv8tion.jda.api.interactions.InteractionHook;
 import net.dv8tion.jda.api.interactions.commands.OptionMapping;
+import net.dv8tion.jda.api.modals.Modal;
 import org.bukkit.Bukkit;
 import org.jspecify.annotations.NonNull;
 
 import java.awt.Color;
 import java.lang.reflect.Field;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -56,6 +63,213 @@ public class WhitelistListener extends ListenerAdapter {
             case "extendtemp" -> handleExtendTemp(e);
             case "check" -> handleCheck(e);
             default -> e.getHook().editOriginal("Unknown whitelist command.").queue();
+        }
+    }
+
+    @Override
+    public void onUserContextInteraction(@NonNull UserContextInteractionEvent e) {
+        String name = e.getName();
+        switch (name) {
+            case "Whitelist permanent" -> handleContextPermanent(e);
+            case "Whitelist temporär", "Whitelist temporary" -> handleContextTemp(e);
+            case "Whitelist verlängern", "Extend whitelist" -> handleContextExtend(e);
+            case "Whitelist entfernen", "Remove from whitelist" -> handleContextRemove(e);
+            default -> {}
+        }
+    }
+
+    private void handleContextPermanent(@NonNull UserContextInteractionEvent e) {
+        User targetUser = e.getTarget();
+        String targetUserId = targetUser.getId();
+        String mappedName = accountHandler.getMinecraftUsername(targetUserId);
+
+        if (mappedName != null && !mappedName.isBlank()) {
+            e.deferReply(true).queue();
+            executeAddPlayer(e.getHook(), e.getGuild(), e.getUser(), mappedName, targetUserId, null);
+        } else {
+            Modal modal = Modal.create("wl-context-perm:" + targetUserId, msg("discord.whitelist.context.modal_permanent_title"))
+                    .addComponents(Label.of(
+                            msg("discord.whitelist.context.player_name_label"),
+                            TextInput.create("minecraftName", TextInputStyle.SHORT)
+                                    .setPlaceholder(msg("discord.whitelist.context.player_name_placeholder"))
+                                    .setRequired(true)
+                                    .setMinLength(1)
+                                    .setMaxLength(32)
+                                    .build()
+                    ))
+                    .build();
+            e.replyModal(modal).queue();
+        }
+    }
+
+    private void handleContextTemp(@NonNull UserContextInteractionEvent e) {
+        User targetUser = e.getTarget();
+        String targetUserId = targetUser.getId();
+        String mappedName = accountHandler.getMinecraftUsername(targetUserId);
+
+        if (mappedName != null && !mappedName.isBlank()) {
+            Modal modal = Modal.create("wl-context-temp:" + targetUserId + ":" + mappedName, msg("discord.whitelist.context.modal_temp_title"))
+                    .addComponents(Label.of(
+                            msg("discord.whitelist.context.duration_label"),
+                            TextInput.create("duration", TextInputStyle.SHORT)
+                                    .setPlaceholder(msg("discord.whitelist.context.duration_placeholder"))
+                                    .setRequired(true)
+                                    .build()
+                    ))
+                    .build();
+            e.replyModal(modal).queue();
+        } else {
+            Modal modal = Modal.create("wl-context-temp:" + targetUserId, msg("discord.whitelist.context.modal_temp_title"))
+                    .addComponents(
+                            Label.of(
+                                    msg("discord.whitelist.context.player_name_label"),
+                                    TextInput.create("minecraftName", TextInputStyle.SHORT)
+                                            .setPlaceholder(msg("discord.whitelist.context.player_name_placeholder"))
+                                            .setRequired(true)
+                                            .setMinLength(1)
+                                            .setMaxLength(32)
+                                            .build()
+                            ),
+                            Label.of(
+                                    msg("discord.whitelist.context.duration_label"),
+                                    TextInput.create("duration", TextInputStyle.SHORT)
+                                            .setPlaceholder(msg("discord.whitelist.context.duration_placeholder"))
+                                            .setRequired(true)
+                                            .build()
+                            )
+                    )
+                    .build();
+            e.replyModal(modal).queue();
+        }
+    }
+
+    private void handleContextExtend(@NonNull UserContextInteractionEvent e) {
+        User targetUser = e.getTarget();
+        String targetUserId = targetUser.getId();
+        String mappedName = accountHandler.getMinecraftUsername(targetUserId);
+
+        if (mappedName != null && !mappedName.isBlank()) {
+            Modal modal = Modal.create("wl-context-extend:" + targetUserId + ":" + mappedName, msg("discord.whitelist.context.modal_extend_title"))
+                    .addComponents(Label.of(
+                            msg("discord.whitelist.context.duration_label"),
+                            TextInput.create("duration", TextInputStyle.SHORT)
+                                    .setPlaceholder(msg("discord.whitelist.context.duration_placeholder"))
+                                    .setRequired(true)
+                                    .build()
+                    ))
+                    .build();
+            e.replyModal(modal).queue();
+        } else {
+            Modal modal = Modal.create("wl-context-extend:" + targetUserId, msg("discord.whitelist.context.modal_extend_title"))
+                    .addComponents(
+                            Label.of(
+                                    msg("discord.whitelist.context.player_name_label"),
+                                    TextInput.create("minecraftName", TextInputStyle.SHORT)
+                                            .setPlaceholder(msg("discord.whitelist.context.player_name_placeholder"))
+                                            .setRequired(true)
+                                            .setMinLength(1)
+                                            .setMaxLength(32)
+                                            .build()
+                            ),
+                            Label.of(
+                                    msg("discord.whitelist.context.duration_label"),
+                                    TextInput.create("duration", TextInputStyle.SHORT)
+                                            .setPlaceholder(msg("discord.whitelist.context.duration_placeholder"))
+                                            .setRequired(true)
+                                            .build()
+                            )
+                    )
+                    .build();
+            e.replyModal(modal).queue();
+        }
+    }
+
+    private void handleContextRemove(@NonNull UserContextInteractionEvent e) {
+        User targetUser = e.getTarget();
+        String targetUserId = targetUser.getId();
+        String mappedName = accountHandler.getMinecraftUsername(targetUserId);
+
+        if (mappedName != null && !mappedName.isBlank()) {
+            e.deferReply(true).queue();
+            executeRemovePlayer(e.getHook(), e.getGuild(), e.getUser(), mappedName);
+        } else {
+            Modal modal = Modal.create("wl-context-remove:" + targetUserId, msg("discord.whitelist.context.modal_remove_title"))
+                    .addComponents(Label.of(
+                            msg("discord.whitelist.context.player_name_label"),
+                            TextInput.create("minecraftName", TextInputStyle.SHORT)
+                                    .setPlaceholder(msg("discord.whitelist.context.player_name_placeholder"))
+                                    .setRequired(true)
+                                    .setMinLength(1)
+                                    .setMaxLength(32)
+                                    .build()
+                    ))
+                    .build();
+            e.replyModal(modal).queue();
+        }
+    }
+
+    @Override
+    public void onModalInteraction(@NonNull ModalInteractionEvent e) {
+        String modalId = e.getModalId();
+        if (modalId == null || !modalId.startsWith("wl-context-")) {
+            return;
+        }
+
+        e.deferReply(true).queue();
+
+        if (modalId.startsWith("wl-context-perm:")) {
+            String targetUserId = modalId.substring("wl-context-perm:".length());
+            String minecraftName = e.getValue("minecraftName") != null ? e.getValue("minecraftName").getAsString().trim() : "";
+            if (minecraftName.isBlank()) {
+                replySimple(e.getHook(), msg("discord.whitelist.generic.player_name_required"), false, null, null, null, null, null);
+                return;
+            }
+            executeAddPlayer(e.getHook(), e.getGuild(), e.getUser(), minecraftName, targetUserId, null);
+        } else if (modalId.startsWith("wl-context-temp:")) {
+            String rest = modalId.substring("wl-context-temp:".length());
+            String targetUserId;
+            String minecraftName;
+            if (rest.contains(":")) {
+                int colonIndex = rest.indexOf(':');
+                targetUserId = rest.substring(0, colonIndex);
+                minecraftName = rest.substring(colonIndex + 1);
+            } else {
+                targetUserId = rest;
+                minecraftName = e.getValue("minecraftName") != null ? e.getValue("minecraftName").getAsString().trim() : "";
+            }
+            String durationStr = e.getValue("duration") != null ? e.getValue("duration").getAsString().trim() : "";
+            long durationMs = DurationParser.parseMillis(durationStr);
+            if (durationMs <= 0) {
+                replySimple(e.getHook(), msg("discord.whitelist.temp.duration_invalid"), false, minecraftName, null, null, null, null);
+                return;
+            }
+            executeAddTempPlayer(e.getHook(), e.getGuild(), e.getUser(), minecraftName, targetUserId, durationMs);
+        } else if (modalId.startsWith("wl-context-extend:")) {
+            String rest = modalId.substring("wl-context-extend:".length());
+            String targetUserId;
+            String minecraftName;
+            if (rest.contains(":")) {
+                int colonIndex = rest.indexOf(':');
+                targetUserId = rest.substring(0, colonIndex);
+                minecraftName = rest.substring(colonIndex + 1);
+            } else {
+                targetUserId = rest;
+                minecraftName = e.getValue("minecraftName") != null ? e.getValue("minecraftName").getAsString().trim() : "";
+            }
+            String durationStr = e.getValue("duration") != null ? e.getValue("duration").getAsString().trim() : "";
+            long durationMs = DurationParser.parseMillis(durationStr);
+            if (durationMs <= 0) {
+                replySimple(e.getHook(), msg("discord.whitelist.temp.duration_invalid"), false, minecraftName, null, null, null, null);
+                return;
+            }
+            executeExtendTempPlayer(e.getHook(), e.getGuild(), e.getUser(), minecraftName, targetUserId, durationMs);
+        } else if (modalId.startsWith("wl-context-remove:")) {
+            String minecraftName = e.getValue("minecraftName") != null ? e.getValue("minecraftName").getAsString().trim() : "";
+            if (minecraftName.isBlank()) {
+                replySimple(e.getHook(), msg("discord.whitelist.generic.player_name_required"), false, null, null, null, null, null);
+                return;
+            }
+            executeRemovePlayer(e.getHook(), e.getGuild(), e.getUser(), minecraftName);
         }
     }
 
@@ -382,25 +596,27 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private void logWhitelistAction(@NonNull SlashCommandInteractionEvent e, @NonNull String action, String name, UUID uuid, boolean success, String details) {
-        if (e.getGuild() == null) {
+        logWhitelistAction(e.getGuild(), e.getUser(), action, name, uuid, success, details);
+    }
+
+    private void logWhitelistAction(Guild guild, User actor, String action, String name, UUID uuid, boolean success, String details) {
+        if (guild == null) {
             return;
         }
 
-        String guildId = e.getGuild().getId();
+        String guildId = guild.getId();
         String logChannelId = new SetupListener(messages).getChannelId(guildId, "LogChannel");
         if (logChannelId == null || logChannelId.isBlank()) {
             return;
         }
 
-        TextChannel channel = e.getJDA().getGuildById(guildId) == null
-                ? null
-                : e.getJDA().getGuildById(guildId).getTextChannelById(logChannelId);
+        TextChannel channel = guild.getTextChannelById(logChannelId);
         if (channel == null) {
             return;
         }
 
         String playerText = name != null ? name : (uuid != null ? uuid.toString() : msg("discord.whitelist.log.unknown"));
-        String actor = e.getUser() != null ? e.getUser().getAsMention() : msg("discord.whitelist.generic.actor_unknown");
+        String actorText = actor != null ? actor.getAsMention() : msg("discord.whitelist.generic.actor_unknown");
         String actionTitle = switch (action) {
             case "add" -> msg("discord.whitelist.log.add");
             case "remove" -> msg("discord.whitelist.log.remove");
@@ -411,29 +627,44 @@ public class WhitelistListener extends ListenerAdapter {
             default -> action;
         };
 
-        MessageEmbed embed = new EmbedBuilder()
+        EmbedBuilder embed = new EmbedBuilder()
                 .setTitle(success ? msg("discord.whitelist.log.title_success") : msg("discord.whitelist.log.title_failed"))
-                .setDescription("**" + msg("discord.whitelist.log.action") + ":** " + actionTitle)
-                .setColor(success ? java.awt.Color.GREEN.getRGB() : java.awt.Color.RED.getRGB())
-                .addField(msg("discord.whitelist.log.actor"), actor, false)
-                .addField(msg("discord.whitelist.log.player"), playerText, false)
-                .addField(msg("discord.whitelist.log.uuid"), uuid != null ? uuid.toString() : msg("discord.whitelist.log.no_uuid"), false)
-                .addField(msg("discord.whitelist.log.result"), success ? msg("discord.whitelist.log.success") : msg("discord.whitelist.log.failed"), false)
-                .addField(msg("discord.whitelist.log.details"), details == null || details.isBlank() ? msg("discord.whitelist.log.no_details") : details, false)
-                .setFooter(msg("discord.whitelist.log.footer"))
-                .setTimestamp(java.time.Instant.now())
-                .build();
+                .setColor(success ? new Color(26, 235, 113) : new Color(235, 26, 61))
+                .addField(msg("discord.whitelist.log.action"), actionTitle, true)
+                .addField(msg("discord.whitelist.log.actor"), actorText, true)
+                .addField(msg("discord.whitelist.log.player"), playerText, true);
 
-        channel.sendMessageEmbeds(embed).queue(null, failure -> {
+        if (uuid != null) {
+            embed.addField(msg("discord.whitelist.log.uuid"), "`" + uuid + "`", true);
+        }
+        if (details != null && !details.isBlank() && !details.equals(msg("discord.whitelist.log.no_details"))) {
+            embed.addField(msg("discord.whitelist.log.details"), details, false);
+        }
+
+        embed.setFooter(msg("discord.whitelist.log.footer"))
+                .setTimestamp(Instant.now());
+
+        channel.sendMessageEmbeds(embed.build()).queue(null, failure -> {
         });
     }
 
     private void replySimple(@NonNull SlashCommandInteractionEvent e, @NonNull String message, boolean success,
                             String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
-        replyPlayerEmbed(e, success ? msg("discord.whitelist.embed.status_success") : msg("discord.whitelist.embed.status_error"), message, success, displayName, uuid, addedAt, expiresAt, details);
+        replySimple(e.getHook(), message, success, displayName, uuid, addedAt, expiresAt, details);
+    }
+
+    private void replySimple(@NonNull InteractionHook hook, @NonNull String message, boolean success,
+                            String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
+        replyPlayerEmbed(hook, success ? msg("discord.whitelist.embed.status_success") : msg("discord.whitelist.embed.status_error"), message, success, displayName, uuid, addedAt, expiresAt, details);
     }
 
     private void replyPlayerEmbed(@NonNull SlashCommandInteractionEvent e, @NonNull String title,
+                                 @NonNull String description, boolean success,
+                                 String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
+        replyPlayerEmbed(e.getHook(), title, description, success, displayName, uuid, addedAt, expiresAt, details);
+    }
+
+    private void replyPlayerEmbed(@NonNull InteractionHook hook, @NonNull String title,
                                  @NonNull String description, boolean success,
                                  String displayName, UUID uuid, Long addedAt, Long expiresAt, String details) {
         EmbedBuilder builder = new EmbedBuilder()
@@ -462,7 +693,113 @@ public class WhitelistListener extends ListenerAdapter {
             builder.addField(msg("discord.whitelist.embed.details"), details, false);
         }
 
-        e.getHook().editOriginalEmbeds(builder.build()).queue();
+        hook.editOriginalEmbeds(builder.build()).queue();
+    }
+
+    private void executeAddPlayer(InteractionHook hook, Guild guild, User actor, String name, String discordUserId, UUID directUuid) {
+        if (directUuid != null) {
+            runOnMainThread(() -> {
+                boolean success = whitelistApi.addPlayer(directUuid, name);
+                if (success && discordUserId != null) {
+                    accountHandler.matchAccount(name, discordUserId);
+                }
+                return success;
+            }, success -> {
+                String details = success ? msg("discord.whitelist.embed.permanent") : null;
+                replySimple(hook, success ? msg("discord.whitelist.add.success", "name", name) : msg("discord.whitelist.add.failed", "name", name),
+                        success, name, directUuid, System.currentTimeMillis(), -1L, details);
+                logWhitelistAction(guild, actor, "add", name, directUuid, success, details);
+            });
+            return;
+        }
+
+        runAsyncAndReplyToDiscord(whitelistApi.addPlayer(name),
+                success -> {
+                    if (success && discordUserId != null) {
+                        accountHandler.matchAccount(name, discordUserId);
+                    }
+                    String details = success ? msg("discord.whitelist.embed.permanent") : null;
+                    replySimple(hook, success ? msg("discord.whitelist.add.success_name", "name", name) : msg("discord.whitelist.add.failed_name", "name", name),
+                            success, name, null, System.currentTimeMillis(), -1L, details);
+                    logWhitelistAction(guild, actor, "add", name, null, success, details);
+                },
+                error -> {
+                    replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+                    logWhitelistAction(guild, actor, "add", name, null, false, "by name (Error: " + error.getMessage() + ")");
+                });
+    }
+
+    private void executeAddTempPlayer(InteractionHook hook, Guild guild, User actor, String name, String discordUserId, long durationMs) {
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name),
+                uuid -> {
+                    if (uuid == null) {
+                        replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, name, null, null, null, "Mojang API error");
+                        logWhitelistAction(guild, actor, "addtemp", name, null, false, "UUID lookup failed");
+                        return;
+                    }
+                    runOnMainThread(() -> {
+                        boolean success = whitelistApi.addPlayerTemp(uuid, name, durationMs);
+                        if (success && discordUserId != null) {
+                            accountHandler.matchAccount(name, discordUserId);
+                        }
+                        return success;
+                    }, success -> {
+                        long expiresAt = System.currentTimeMillis() + durationMs;
+                        String durationFormatted = formatMinutes(durationMs);
+                        String details = success ? msg("discord.whitelist.embed.temporary") : null;
+                        replySimple(hook, success ? msg("discord.whitelist.temp.add_success", "name", name, "duration", durationFormatted) : msg("discord.whitelist.temp.add_failed", "name", name),
+                                success, name, uuid, System.currentTimeMillis(), expiresAt, details);
+                        logWhitelistAction(guild, actor, "addtemp", name, uuid, success, details);
+                    });
+                },
+                error -> {
+                    replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, name, null, null, null, "Mojang API error");
+                    logWhitelistAction(guild, actor, "addtemp", name, null, false, "UUID lookup error");
+                });
+    }
+
+    private void executeExtendTempPlayer(InteractionHook hook, Guild guild, User actor, String name, String discordUserId, long durationMs) {
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name),
+                uuid -> {
+                    if (uuid == null) {
+                        replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, name, null, null, null, "Mojang API error");
+                        logWhitelistAction(guild, actor, "extendtemp", name, null, false, "UUID lookup failed");
+                        return;
+                    }
+                    runOnMainThread(() -> {
+                        boolean success = whitelistApi.extendPlayerTemp(uuid, durationMs);
+                        if (success && discordUserId != null) {
+                            accountHandler.matchAccount(name, discordUserId);
+                        }
+                        return success;
+                    }, success -> {
+                        String durationFormatted = formatMinutes(durationMs);
+                        String details = success ? msg("discord.whitelist.embed.temporary") : null;
+                        replySimple(hook, success ? msg("discord.whitelist.temp.extend_success", "name", name, "duration", durationFormatted) : msg("discord.whitelist.temp.extend_failed", "name", name),
+                                success, name, uuid, null, null, details);
+                        logWhitelistAction(guild, actor, "extendtemp", name, uuid, success, details);
+                    });
+                },
+                error -> {
+                    replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, name, null, null, null, "Mojang API error");
+                    logWhitelistAction(guild, actor, "extendtemp", name, null, false, "UUID lookup error");
+                });
+    }
+
+    private void executeRemovePlayer(InteractionHook hook, Guild guild, User actor, String name) {
+        runAsyncAndReplyToDiscord(whitelistApi.removePlayer(name),
+                success -> {
+                    if (success) {
+                        accountHandler.removeAccountAndKick(name, null, "discord.whitelist.kick_removed");
+                    }
+                    replySimple(hook, success ? msg("discord.whitelist.remove.success", "name", name) : msg("discord.whitelist.remove.failed", "name", name),
+                            success, name, null, null, null, null);
+                    logWhitelistAction(guild, actor, "remove", name, null, success, null);
+                },
+                error -> {
+                    replySimple(hook, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
+                    logWhitelistAction(guild, actor, "remove", name, null, false, "by name (Error: " + error.getMessage() + ")");
+                });
     }
 
     private void fetchEntryDetailsAndReply(@NonNull SlashCommandInteractionEvent e, @NonNull UUID uuid, String name,
@@ -525,15 +862,14 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private String formatDateTime(long epochMilli) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm:ss").withZone(ZoneId.systemDefault());
-        return formatter.format(Instant.ofEpochMilli(epochMilli));
+        return DurationParser.formatDiscordTimestamp(epochMilli);
     }
 
     private String formatExpiryValue(long expiresAt) {
         if (expiresAt <= 0) {
             return msg("discord.whitelist.embed.permanent");
         }
-        return formatDateTime(expiresAt);
+        return DurationParser.formatDiscordTimestamp(expiresAt);
     }
 
     private String getRequiredString(@NonNull SlashCommandInteractionEvent e, @NonNull String optionName) {

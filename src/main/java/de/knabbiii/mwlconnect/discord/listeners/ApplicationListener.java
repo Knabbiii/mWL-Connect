@@ -62,6 +62,20 @@ public class ApplicationListener extends ListenerAdapter {
             return;
         }
 
+        if (componentId.startsWith("application-reject-direct-")) {
+            handleRejectDirect(e, componentId.substring("application-reject-direct-".length()));
+            return;
+        }
+
+        if (componentId.startsWith("application-reject-reason-")) {
+            String targetUserId = componentId.substring("application-reject-reason-".length());
+            if (targetUserId.isBlank()) {
+                return;
+            }
+            e.replyModal(buildRejectModal(targetUserId)).queue();
+            return;
+        }
+
         if (componentId.startsWith("application-reject-")) {
             String targetUserId = componentId.substring("application-reject-".length());
             if (targetUserId.isBlank()) {
@@ -145,7 +159,8 @@ public class ApplicationListener extends ListenerAdapter {
             reviewChannel.sendMessageEmbeds(buildReviewEmbed(e.getUser(), minecraftName, age, applicationText).build())
                     .setComponents(ActionRow.of(
                             Button.success("application-accept-" + userId, messages.get("discord.application.review.accept_button")),
-                            Button.danger("application-reject-" + userId, messages.get("discord.application.review.reject_button"))
+                            Button.secondary("application-reject-direct-" + userId, messages.get("discord.application.review.reject_button")),
+                            Button.danger("application-reject-reason-" + userId, messages.get("discord.application.review.reject_reason_button"))
                     ))
                     .queue(message -> setReviewMessageId(guildId, userId, message.getId()));
         }
@@ -209,6 +224,28 @@ public class ApplicationListener extends ListenerAdapter {
                     JsonObject app = getApplication(guildId, targetUserId);
                     String minecraftName = app != null && app.has("minecraftName") ? app.get("minecraftName").getAsString() : target.getName();
                     acceptApplication(guildId, targetUserId, minecraftName, e.getUser(), target, e);
+                },
+                failure -> e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue()
+        );
+    }
+
+    private void handleRejectDirect(ButtonInteractionEvent e, String targetUserId) {
+        if (targetUserId == null || targetUserId.isBlank() || e.getGuild() == null) {
+            return;
+        }
+
+        String guildId = e.getGuild().getId();
+        updateApplicationStatus(guildId, targetUserId, "rejected");
+        deleteReviewMessage(guildId, targetUserId, e.getJDA());
+
+        e.getJDA().retrieveUserById(targetUserId).queue(
+                target -> {
+                    target.openPrivateChannel()
+                            .flatMap(channel -> channel.sendMessage(messages.get("discord.application.rejected_dm")))
+                            .queue(null, ignored -> {});
+
+                    logApplicationDecision(guildId, e.getUser(), targetUserId, false, null, e.getJDA());
+                    e.reply(messages.get("discord.application.review.rejected")).setEphemeral(true).queue();
                 },
                 failure -> e.reply(messages.get("discord.application.review.user_not_found")).setEphemeral(true).queue()
         );
@@ -441,26 +478,32 @@ public class ApplicationListener extends ListenerAdapter {
         }
 
         JsonObject app = getApplication(guildId, targetUserId);
-        String applicantName = app != null && app.has("minecraftName") ? app.get("minecraftName").getAsString() : "Unknown";
-        String uuidText = "Unknown";
-        if (app != null && app.has("uuid")) {
-            uuidText = app.get("uuid").getAsString();
-        }
+        String applicantName = app != null && app.has("minecraftName")
+                ? app.get("minecraftName").getAsString()
+                : (accountHandler.getMinecraftUsername(targetUserId) != null
+                ? accountHandler.getMinecraftUsername(targetUserId)
+                : messages.get("discord.application.log.unknown"));
+        String uuidText = (app != null && app.has("uuid")) ? app.get("uuid").getAsString() : null;
 
-        String resultText = accepted ? messages.get("discord.application.log.result_accepted") : messages.get("discord.application.log.result_rejected");
         String actionText = accepted ? messages.get("discord.application.log.action_accepted") : messages.get("discord.application.log.action_rejected");
-        String reasonText = (reason == null || reason.isBlank()) ? messages.get("discord.application.log.reason_none") : reason;
 
         EmbedBuilder builder = new EmbedBuilder()
                 .setTitle(accepted ? messages.get("discord.application.log.title_accepted") : messages.get("discord.application.log.title_rejected"))
                 .setColor(accepted ? new Color(26, 235, 113) : new Color(235, 26, 61))
                 .addField(messages.get("discord.application.log.action"), actionText, true)
-                .addField(messages.get("discord.application.log.reviewed_by"), reviewer != null ? reviewer.getAsMention() : messages.get("discord.application.log.unknown"), true)
-                .addField(messages.get("discord.application.log.player"), applicantName, true)
-                .addField(messages.get("discord.application.log.uuid"), uuidText, true)
-                .addField(messages.get("discord.application.log.result"), resultText, true)
-                .addField(messages.get("discord.application.log.reason"), reasonText, false)
-                .setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128")
+                .addField(messages.get("discord.application.log.player"), applicantName + " (<@" + targetUserId + ">)", true)
+                .addField(messages.get("discord.application.log.reviewed_by"), reviewer != null ? reviewer.getAsMention() : messages.get("discord.application.log.unknown"), true);
+
+        if (uuidText != null && !uuidText.isBlank() && !uuidText.equalsIgnoreCase("unknown") && !uuidText.equals(messages.get("discord.application.log.no_uuid"))) {
+            builder.addField(messages.get("discord.application.log.uuid"), "`" + uuidText + "`", true);
+        }
+
+        if (reason != null && !reason.isBlank()) {
+            builder.addField(messages.get("discord.application.log.reason"), reason, false);
+        }
+
+        builder.setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128")
+                .setFooter(messages.get("discord.application.review.footer"))
                 .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(builder.build()).queue();

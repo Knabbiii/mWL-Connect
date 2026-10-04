@@ -412,18 +412,19 @@ public class ManageListener extends ListenerAdapter {
                 .setTitle(success
                         ? messages.get("discord.whitelist.log.title_success")
                         : messages.get("discord.whitelist.log.title_failed"))
-                .setDescription("**" + messages.get("discord.whitelist.log.action") + ":** " + actionText)
-                .setColor(success ? Color.GREEN : Color.RED)
-                .addField(messages.get("discord.whitelist.log.actor"), user.getAsMention(), false)
-                .addField(messages.get("discord.whitelist.log.player"), playerText, false)
-                .addField(messages.get("discord.whitelist.log.uuid"),
-                        uuid == null ? messages.get("discord.whitelist.log.no_uuid") : uuid.toString(), false)
-                .addField(messages.get("discord.whitelist.log.result"), resultText, false)
-                .addField(messages.get("discord.whitelist.log.details"),
-                        details == null || details.isBlank()
-                                ? messages.get("discord.whitelist.log.no_details")
-                                : details, false)
-                .setFooter(messages.get("discord.whitelist.log.footer"))
+                .setColor(success ? new Color(26, 235, 113) : new Color(235, 26, 61))
+                .addField(messages.get("discord.whitelist.log.action"), actionText, true)
+                .addField(messages.get("discord.whitelist.log.actor"), user.getAsMention(), true)
+                .addField(messages.get("discord.whitelist.log.player"), playerText, true);
+
+        if (uuid != null) {
+            embed.addField(messages.get("discord.whitelist.log.uuid"), "`" + uuid + "`", true);
+        }
+        if (details != null && !details.isBlank() && !details.equals(messages.get("discord.whitelist.log.no_details"))) {
+            embed.addField(messages.get("discord.whitelist.log.details"), details, false);
+        }
+
+        embed.setFooter(messages.get("discord.whitelist.log.footer"))
                 .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {});

@@ -30,6 +30,7 @@ public class DCBot {
     private final InfoListener infoListener;
     private final WhitelistListener whitelistListener;
     private final WhitelistAutocompleteListener whitelistAutocompleteListener;
+    private final TempbanListener tempbanListener;
 
     private final Messages messages;
     private JDA jda;
@@ -46,6 +47,8 @@ public class DCBot {
         this.whitelistListener = new WhitelistListener(messages, MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi(),
                 MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
         this.whitelistAutocompleteListener = new WhitelistAutocompleteListener(MWLConnect.getPlugin(MWLConnect.class).getWhitelistApi());
+        this.tempbanListener = new TempbanListener(messages, MWLConnect.getPlugin(MWLConnect.class).getTempbanManager(),
+                MWLConnect.getPlugin(MWLConnect.class).getAccountHandler());
     }
 
     public void initDCBot(String token, String guildID) {
@@ -90,6 +93,7 @@ public class DCBot {
         builder.addEventListeners(whitelistListener);
         builder.addEventListeners(whitelistAutocompleteListener);
         builder.addEventListeners(infoListener);
+        builder.addEventListeners(tempbanListener);
     }
 
     private void registerCommands() {
@@ -174,7 +178,44 @@ public class DCBot {
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to get the temporary whitelist status for", true)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to get the temporary whitelist status for", false)
                                                 )
-                                )
+                                ),
+
+                        // User Context Commands
+                        Commands.user("Whitelist permanent")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.user("Whitelist temporär")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.user("Whitelist verlängern")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        Commands.user("Whitelist entfernen")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
+
+                        // Tempban Commands
+                        Commands.slash("tempban", "Temporarily ban a player and apply restrictions")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
+                                .addOption(OptionType.STRING, "duration", "Duration, e.g. 2d 4h 30m 10s", true)
+                                .addOption(OptionType.USER, "user", "The Discord user to tempban", false)
+                                .addOption(OptionType.STRING, "player", "The Minecraft player name to tempban", false)
+                                .addOption(OptionType.STRING, "reason", "Reason for the tempban", false),
+
+                        Commands.slash("unban", "Unban a player or user")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
+                                .addOption(OptionType.USER, "user", "The Discord user to unban", false)
+                                .addOption(OptionType.STRING, "player", "The Minecraft player name to unban", false)
+                                .addOption(OptionType.STRING, "reason", "Reason for unbanning", false),
+
+                        Commands.user("Tempban")
+                                .setContexts(InteractionContextType.GUILD)
+                                .setDefaultPermissions(DefaultMemberPermissions.DISABLED)
                 ).queue();
     }
 
