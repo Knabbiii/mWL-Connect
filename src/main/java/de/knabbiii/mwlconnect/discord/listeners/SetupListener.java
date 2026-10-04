@@ -252,11 +252,9 @@ public class SetupListener extends ListenerAdapter {
                 e.getMessage().delete().queue();
             }
 
-            case "returnSetup" -> {
-                e.editComponents(buildSetupContainer(e.getGuild().getId()))
-                        .useComponentsV2(true)
-                        .queue();
-            }
+            case "returnSetup" -> e.editComponents(buildSetupContainer(e.getGuild().getId()))
+                    .useComponentsV2(true)
+                    .queue();
         }
     }
 
