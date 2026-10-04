@@ -271,7 +271,6 @@ public class SetupListener extends ListenerAdapter {
             e.editComponents(buildSetupContainer(e.getGuild() != null ? e.getGuild().getId() : null))
                     .useComponentsV2(true)
                     .queue();
-            return;
         }
     }
 

@@ -1,39 +1,36 @@
 package de.knabbiii.mwlconnect.discord.listeners;
 
-import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
-import de.knabbiii.mwlconnect.utils.DurationParser;
 import de.knabbiii.mwlconnect.utils.AccountHandler;
+import de.knabbiii.mwlconnect.utils.DurationParser;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.components.buttons.Button;
 import net.dv8tion.jda.api.components.container.Container;
 import net.dv8tion.jda.api.components.label.Label;
-import net.dv8tion.jda.api.components.section.Section;
-import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.components.selections.EntitySelectMenu;
+import net.dv8tion.jda.api.components.selections.StringSelectMenu;
 import net.dv8tion.jda.api.components.separator.Separator;
 import net.dv8tion.jda.api.components.textdisplay.TextDisplay;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
+import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.ButtonInteractionEvent;
-import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.component.EntitySelectInteractionEvent;
+import net.dv8tion.jda.api.events.interaction.component.StringSelectInteractionEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
 import net.dv8tion.jda.api.modals.Modal;
-import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import org.jspecify.annotations.NonNull;
 
-import java.awt.Color;
+import java.awt.*;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 public class ManageListener extends ListenerAdapter {
@@ -72,16 +69,22 @@ public class ManageListener extends ListenerAdapter {
         }
 
         switch (componentId) {
-            case "manage-add-player" -> e.editComponents(buildUserSelectionContainer("add")).useComponentsV2(true).queue();
-            case "manage-addtemp-player" -> e.editComponents(buildUserSelectionContainer("addtemp")).useComponentsV2(true).queue();
-            case "manage-remove-player" -> e.editComponents(buildSelectionContainer("remove")).useComponentsV2(true).queue();
-            case "manage-settemp-player" -> e.editComponents(buildSelectionContainer("settemp")).useComponentsV2(true).queue();
-            case "manage-extendtemp-player" -> e.editComponents(buildSelectionContainer("extendtemp")).useComponentsV2(true).queue();
+            case "manage-add-player" ->
+                    e.editComponents(buildUserSelectionContainer("add")).useComponentsV2(true).queue();
+            case "manage-addtemp-player" ->
+                    e.editComponents(buildUserSelectionContainer("addtemp")).useComponentsV2(true).queue();
+            case "manage-remove-player" ->
+                    e.editComponents(buildSelectionContainer("remove")).useComponentsV2(true).queue();
+            case "manage-settemp-player" ->
+                    e.editComponents(buildSelectionContainer("settemp")).useComponentsV2(true).queue();
+            case "manage-extendtemp-player" ->
+                    e.editComponents(buildSelectionContainer("extendtemp")).useComponentsV2(true).queue();
             case "manage-back" -> e.editComponents(buildManageContainer()).useComponentsV2(true).queue();
             case "manage-close" -> {
                 e.deferEdit().queue();
                 if (e.getMessage() != null) {
-                    e.getMessage().delete().queue(null, ignored -> {});
+                    e.getMessage().delete().queue(null, ignored -> {
+                    });
                 }
             }
             default -> {
@@ -132,9 +135,12 @@ public class ManageListener extends ListenerAdapter {
 
         switch (action) {
             case "remove" -> removePlayer(e, selected);
-            case "settemp" -> e.replyModal(buildTempModal("manage-modal:settemp", "Set temporary whitelist", selected)).queue();
-            case "extendtemp" -> e.replyModal(buildTempModal("manage-modal:extendtemp", "Extend temporary whitelist", selected)).queue();
-            default -> {}
+            case "settemp" ->
+                    e.replyModal(buildTempModal("manage-modal:settemp", "Set temporary whitelist", selected)).queue();
+            case "extendtemp" ->
+                    e.replyModal(buildTempModal("manage-modal:extendtemp", "Extend temporary whitelist", selected)).queue();
+            default -> {
+            }
         }
     }
 
@@ -161,7 +167,8 @@ public class ManageListener extends ListenerAdapter {
             case "addtemp" -> handleTempAction(e, name, "addtemp", discordUserId);
             case "settemp" -> handleTempAction(e, name, "settemp", null);
             case "extendtemp" -> handleTempAction(e, name, "extendtemp", null);
-            default -> {}
+            default -> {
+            }
         }
     }
 
@@ -426,7 +433,8 @@ public class ManageListener extends ListenerAdapter {
 
         embed.setTimestamp(Instant.now());
 
-        channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {});
+        channel.sendMessageEmbeds(embed.build()).queue(null, ignored -> {
+        });
     }
 
     private void resolveNameToUuid(String name, java.util.function.Consumer<UUID> callback) {
