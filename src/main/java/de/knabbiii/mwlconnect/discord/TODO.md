@@ -1,0 +1,8 @@
+- [x] Minecraft Account to Discord Account matching -> JSON-Datei
+- [x] User Context Hinzufügen (permanent/temporär), Whitelist verlängern, Whitelist entfernen, temporäre Whitelist erweitern
+- [x] Duration angeben mit d/h/m/s
+- [x] Log Nachrichten Schmaler und simpler halten
+- [x] dritter Knopf beim Review (Annehmen/Ablehnen/Ablehnen mit Grund)
+- [x] /features Command und manage Command anpassen -> Verschieben der Features z.B. Whitelist aktivieren/deaktivieren, Bewerbungen an/aus in den /features Command 
+- [x] Zeitangaben durch richtige Discord timestamps ersetzen in jeder Component
+- [x] Tempban in Whitelist -> Spieler erhält Rolle "Tempban" und hat nur bestimmten Zugriff auf den Discord Server -> Tempban wird abgezogen von Temp Whitelist Zeit

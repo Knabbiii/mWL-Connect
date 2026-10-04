@@ -1,9 +1,0 @@
-rest-api:
-  enabled: true
-  port: 8080
-  token: "changeme"
-
-discord:
-  enabled: false
-  token: ""
-  guild-id: ""
