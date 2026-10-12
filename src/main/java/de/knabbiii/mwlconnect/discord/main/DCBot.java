@@ -6,8 +6,10 @@ import de.knabbiii.mwlconnect.discord.listeners.*;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.JDABuilder;
+import net.dv8tion.jda.api.Permission;
 import net.dv8tion.jda.api.entities.Guild;
 import net.dv8tion.jda.api.interactions.InteractionContextType;
+import net.dv8tion.jda.api.interactions.commands.Command;
 import net.dv8tion.jda.api.interactions.commands.DefaultMemberPermissions;
 import net.dv8tion.jda.api.interactions.commands.OptionType;
 import net.dv8tion.jda.api.interactions.commands.build.Commands;
@@ -174,7 +176,13 @@ public class DCBot {
                                                                 .addOption(OptionType.STRING, "name", "The name of the player to get the temporary whitelist status for", true)
                                                                 .addOption(OptionType.STRING, "uuid", "The UUID of the player to get the temporary whitelist status for", false)
                                                 )
-                                )
+                                ),
+                        Commands.context(Command.Type.USER, "remove-whitelist-context")
+                                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MESSAGE_MANAGE)),
+
+                        Commands.context(Command.Type.USER, "add-whitelist-context")
+                                .setDefaultPermissions(DefaultMemberPermissions.enabledFor(Permission.MESSAGE_MANAGE))
+
                 ).queue();
     }
 
