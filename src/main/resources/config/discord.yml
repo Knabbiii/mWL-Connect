@@ -3,6 +3,11 @@ token: ""
 guildID: ""
 language: "en"
 
+avatar-service:
+  provider: "crafthead"
+  url-pattern: "https://crafthead.net/avatar/{identifier}/128"
+  size: 128
+
 application:
   enabled: false
   min-age: 18

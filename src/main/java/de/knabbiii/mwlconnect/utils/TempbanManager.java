@@ -386,7 +386,7 @@ public class TempbanManager {
         }
 
         if (mcName != null) {
-            embed.setThumbnail("https://mc-heads.net/avatar/" + mcName + "/128");
+            embed.setThumbnail(AvatarUtil.getAvatarUrl(mcName));
         }
 
         embed.setTimestamp(Instant.now());
@@ -415,7 +415,7 @@ public class TempbanManager {
         }
 
         if (mcName != null) {
-            embed.setThumbnail("https://mc-heads.net/avatar/" + mcName + "/128");
+            embed.setThumbnail(AvatarUtil.getAvatarUrl(mcName));
         }
 
         embed.setTimestamp(Instant.now());

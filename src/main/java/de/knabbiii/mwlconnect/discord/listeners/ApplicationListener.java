@@ -9,6 +9,7 @@ import com.google.gson.JsonParser;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.utils.AccountHandler;
+import de.knabbiii.mwlconnect.utils.AvatarUtil;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
@@ -390,7 +391,7 @@ public class ApplicationListener extends ListenerAdapter {
                 .addField(messages.get("discord.application.review.age_field"), String.valueOf(age), true)
                 .addField(messages.get("discord.application.review.minecraft_name_field"), minecraftName, true)
                 .addField(messages.get("discord.application.review.application_field"), applicationText, false)
-                .setThumbnail("https://mc-heads.net/avatar/" + minecraftName + "/128")
+                .setThumbnail(AvatarUtil.getAvatarUrl(minecraftName))
                 .setTimestamp(Instant.now())
                 .setFooter(messages.get("discord.application.review.footer"));
     }
@@ -502,7 +503,7 @@ public class ApplicationListener extends ListenerAdapter {
             builder.addField(messages.get("discord.application.log.reason"), reason, false);
         }
 
-        builder.setThumbnail("https://mc-heads.net/avatar/" + applicantName + "/128")
+        builder.setThumbnail(AvatarUtil.getAvatarUrl(applicantName, uuidText))
                 .setTimestamp(Instant.now());
 
         channel.sendMessageEmbeds(builder.build()).queue();

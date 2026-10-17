@@ -3,6 +3,7 @@ package de.knabbiii.mwlconnect.discord.listeners;
 import de.knabbiii.mwlconnect.MWLConnect;
 import de.knabbiii.mwlconnect.config.Messages;
 import de.knabbiii.mwlconnect.utils.AccountHandler;
+import de.knabbiii.mwlconnect.utils.AvatarUtil;
 import de.knabbiii.mwlconnect.utils.DurationParser;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.util.UUIDUtil;
@@ -674,8 +675,8 @@ public class WhitelistListener extends ListenerAdapter {
                 .setTimestamp(Instant.now());
 
         String playerName = displayName == null || displayName.isBlank() ? (uuid != null ? uuid.toString() : msg("discord.whitelist.embed.unknown")) : displayName;
-        if (uuid != null) {
-            builder.setThumbnail("https://mc-heads.net/avatar/" + uuid + "/128");
+        if (uuid != null || (displayName != null && !displayName.isBlank())) {
+            builder.setThumbnail(AvatarUtil.getAvatarUrl(displayName, uuid));
         }
 
         builder.addField(msg("discord.whitelist.embed.player"), playerName, false);
