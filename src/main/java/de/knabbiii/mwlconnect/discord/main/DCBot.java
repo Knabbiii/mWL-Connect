@@ -185,15 +185,15 @@ public class DCBot {
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 
-                        Commands.user("Whitelist temporär")
+                        Commands.user("Whitelist temporary")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 
-                        Commands.user("Whitelist verlängern")
+                        Commands.user("extend Whitelist")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 
-                        Commands.user("Whitelist entfernen")
+                        Commands.user("Whitelist remove")
                                 .setContexts(InteractionContextType.GUILD)
                                 .setDefaultPermissions(DefaultMemberPermissions.DISABLED),
 

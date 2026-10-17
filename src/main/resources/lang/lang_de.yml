@@ -204,6 +204,10 @@ discord:
       failed: "Fehlgeschlagen"
       no_uuid: "Keine UUID verfügbar"
       no_details: "Keine Details"
+      duration: "Dauer"
+      extended_by: "Verlängert um"
+      new_expiry: "Neues Ablaufdatum"
+      new_remaining: "Neue verbleibende Dauer"
   tempban:
     disabled_role: "Keine Tempban-Rolle im Setup ausgewählt."
     target_required: "Bitte gib einen Discord-Nutzer oder Minecraft-Spielernamen an."

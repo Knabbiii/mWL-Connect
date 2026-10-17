@@ -204,6 +204,10 @@ discord:
       failed: "Failed"
       no_uuid: "No UUID available"
       no_details: "No details"
+      duration: "Duration"
+      extended_by: "Extended by"
+      new_expiry: "New expiry"
+      new_remaining: "New remaining duration"
   tempban:
     disabled_role: "No Tempban role configured in setup."
     target_required: "Please provide a Discord user or Minecraft player name."

@@ -390,7 +390,7 @@ public class WhitelistListener extends ListenerAdapter {
                     accountHandler.matchAccount(name == null ? uuid.toString() : name, discordUserId);
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                    logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
+                    logWhitelistAction(e, "addtemp", name, uuid, true, buildTempLogDetails("addtemp", durationMs, uuid));
                 } else {
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, formatMinutes(durationMs));
@@ -410,7 +410,7 @@ public class WhitelistListener extends ListenerAdapter {
                 accountHandler.matchAccount(name, discordUserId);
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
                         System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
+                logWhitelistAction(e, "addtemp", name, uuid, true, buildTempLogDetails("addtemp", durationMs, uuid));
             } else {
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
                         null, null, formatMinutes(durationMs));
@@ -441,7 +441,7 @@ public class WhitelistListener extends ListenerAdapter {
                 if (success) {
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                    logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
+                    logWhitelistAction(e, "settemp", name, uuid, true, buildTempLogDetails("settemp", durationMs, uuid));
                 } else {
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name == null ? uuid.toString() : name, "duration", formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, formatMinutes(durationMs));
@@ -460,7 +460,7 @@ public class WhitelistListener extends ListenerAdapter {
             if (success) {
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
                         System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
+                logWhitelistAction(e, "settemp", name, uuid, true, buildTempLogDetails("settemp", durationMs, uuid));
             } else {
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
                         null, null, formatMinutes(durationMs));
@@ -491,7 +491,7 @@ public class WhitelistListener extends ListenerAdapter {
                 if (success) {
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name == null ? uuid.toString() : name, "duration", "+" + formatMinutes(durationMs)), true, name == null ? uuid.toString() : name, uuid,
                             System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
-                    logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
+                    logWhitelistAction(e, "extendtemp", name, uuid, true, buildTempLogDetails("extendtemp", durationMs, uuid));
                 } else {
                     replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name == null ? uuid.toString() : name, "duration", "+" + formatMinutes(durationMs)), false, name == null ? uuid.toString() : name, uuid,
                             null, null, "+" + formatMinutes(durationMs));
@@ -510,7 +510,7 @@ public class WhitelistListener extends ListenerAdapter {
             if (success) {
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name, "duration", "+" + formatMinutes(durationMs)), true, name, uuid,
                         System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
-                logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
+                logWhitelistAction(e, "extendtemp", name, uuid, true, buildTempLogDetails("extendtemp", durationMs, uuid));
             } else {
                 replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name, "duration", "+" + formatMinutes(durationMs)), false, name, uuid,
                         null, null, "+" + formatMinutes(durationMs));
@@ -740,9 +740,10 @@ public class WhitelistListener extends ListenerAdapter {
                         long expiresAt = System.currentTimeMillis() + durationMs;
                         String durationFormatted = formatMinutes(durationMs);
                         String details = success ? msg("discord.whitelist.embed.temporary") : null;
+                        String logDetails = success ? buildTempLogDetails("addtemp", durationMs, uuid) : formatMinutes(durationMs);
                         replySimple(hook, success ? msg("discord.whitelist.temp.add_success", "name", name, "duration", durationFormatted) : msg("discord.whitelist.temp.add_failed", "name", name),
                                 success, name, uuid, System.currentTimeMillis(), expiresAt, details);
-                        logWhitelistAction(guild, actor, "addtemp", name, uuid, success, details);
+                        logWhitelistAction(guild, actor, "addtemp", name, uuid, success, logDetails);
                     });
                 },
                 error -> {
@@ -768,9 +769,10 @@ public class WhitelistListener extends ListenerAdapter {
                     }, success -> {
                         String durationFormatted = formatMinutes(durationMs);
                         String details = success ? msg("discord.whitelist.embed.temporary") : null;
+                        String logDetails = success ? buildTempLogDetails("extendtemp", durationMs, uuid) : "+" + durationFormatted;
                         replySimple(hook, success ? msg("discord.whitelist.temp.extend_success", "name", name, "duration", durationFormatted) : msg("discord.whitelist.temp.extend_failed", "name", name),
                                 success, name, uuid, null, null, details);
-                        logWhitelistAction(guild, actor, "extendtemp", name, uuid, success, details);
+                        logWhitelistAction(guild, actor, "extendtemp", name, uuid, success, logDetails);
                     });
                 },
                 error -> {
@@ -832,6 +834,43 @@ public class WhitelistListener extends ListenerAdapter {
                     expiresAt,
                     details);
         });
+    }
+
+    private Long readExpiresAt(@NonNull UUID uuid) {
+        try {
+            Object entry = whitelistApi.getEntry(uuid).orElse(null);
+            if (entry == null) {
+                return null;
+            }
+            Object raw = readField(entry, "expiresAt");
+            if (raw instanceof Number number && number.longValue() > 0) {
+                return number.longValue();
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    private String buildTempLogDetails(@NonNull String action, long durationMs, UUID uuid) {
+        Long expiresAt = uuid == null ? null : readExpiresAt(uuid);
+        boolean extend = "extendtemp".equals(action);
+        StringBuilder sb = new StringBuilder();
+        if (extend) {
+            sb.append(msg("discord.whitelist.log.extended_by")).append(": +").append(formatMinutes(durationMs));
+        } else {
+            sb.append(msg("discord.whitelist.log.duration")).append(": ").append(formatMinutes(durationMs));
+            if (expiresAt == null) {
+                expiresAt = System.currentTimeMillis() + durationMs;
+            }
+        }
+        if (expiresAt != null) {
+            sb.append('\n').append(msg("discord.whitelist.log.new_expiry")).append(": ").append(formatDateTime(expiresAt));
+            long remaining = expiresAt - System.currentTimeMillis();
+            if (remaining > 0) {
+                sb.append('\n').append(msg("discord.whitelist.log.new_remaining")).append(": ").append(formatMinutes(remaining));
+            }
+        }
+        return sb.toString();
     }
 
     private void resolveNameToUuid(@NonNull String name, java.util.function.Consumer<UUID> onResolved) {
