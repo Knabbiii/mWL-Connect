@@ -15,7 +15,6 @@ import me.truec0der.mwhitelist.util.UUIDUtil;
 import net.dv8tion.jda.api.EmbedBuilder;
 import net.dv8tion.jda.api.JDA;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.Member;
 import net.dv8tion.jda.api.entities.Role;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
@@ -108,9 +107,7 @@ public class TempbanManager {
                 guild.retrieveMemberById(resolvedDiscordId).queue(
                         member -> {
                             try {
-                                guild.addRoleToMember(member, role).queue(null, error -> {
-                                    plugin.getLogger().warning("Could not add tempban role to member " + member.getId() + ": " + error.getMessage());
-                                });
+                                guild.addRoleToMember(member, role).queue(null, error -> plugin.getLogger().warning("Could not add tempban role to member " + member.getId() + ": " + error.getMessage()));
                             } catch (HierarchyException ex) {
                                 plugin.getLogger().warning("HierarchyException while adding tempban role: " + ex.getMessage());
                             }
@@ -127,23 +124,21 @@ public class TempbanManager {
         long expiresAt = bannedAt + durationMs;
 
         if (resolvedMcName != null) {
-            UUIDUtil.getOnlineUuidAsync(resolvedMcName).whenComplete((uuid, error) -> {
-                Bukkit.getScheduler().runTask(plugin, () -> {
-                    String whitelistImpact = processWhitelistDeduction(resolvedMcName, uuid, durationMs);
+            UUIDUtil.getOnlineUuidAsync(resolvedMcName).whenComplete((uuid, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
+                String whitelistImpact = processWhitelistDeduction(resolvedMcName, uuid, durationMs);
 
-                    saveBanRecord(guild.getId(), resolvedDiscordId, resolvedMcName, uuid, bannedAt, expiresAt, durationMs, reason, actor != null ? actor.getId() : null);
+                saveBanRecord(guild.getId(), resolvedDiscordId, resolvedMcName, uuid, bannedAt, expiresAt, durationMs, reason, actor != null ? actor.getId() : null);
 
-                    logTempbanAction(guild, actor, resolvedDiscordId, resolvedMcName, uuid, durationMs, expiresAt, reason, whitelistImpact, true);
+                logTempbanAction(guild, actor, resolvedDiscordId, resolvedMcName, uuid, durationMs, expiresAt, reason, whitelistImpact, true);
 
-                    String msg = switch (whitelistImpact) {
-                        case "deducted" -> messages.get("discord.tempban.success_deducted", "target", targetDisplay, "duration", formatMinutes(durationMs), "deducted", formatMinutes(durationMs));
-                        case "expired" -> messages.get("discord.tempban.success_expired", "target", targetDisplay, "duration", formatMinutes(durationMs));
-                        default -> messages.get("discord.tempban.success", "target", targetDisplay, "duration", formatMinutes(durationMs));
-                    };
+                String msg = switch (whitelistImpact) {
+                    case "deducted" -> messages.get("discord.tempban.success_deducted", "target", targetDisplay, "duration", formatMinutes(durationMs), "deducted", formatMinutes(durationMs));
+                    case "expired" -> messages.get("discord.tempban.success_expired", "target", targetDisplay, "duration", formatMinutes(durationMs));
+                    default -> messages.get("discord.tempban.success", "target", targetDisplay, "duration", formatMinutes(durationMs));
+                };
 
-                    future.complete(new BanResult(true, msg, targetDisplay, whitelistImpact));
-                });
-            });
+                future.complete(new BanResult(true, msg, targetDisplay, whitelistImpact));
+            }));
         } else {
             saveBanRecord(guild.getId(), resolvedDiscordId, null, null, bannedAt, expiresAt, durationMs, reason, actor != null ? actor.getId() : null);
             logTempbanAction(guild, actor, resolvedDiscordId, null, null, durationMs, expiresAt, reason, "none", true);

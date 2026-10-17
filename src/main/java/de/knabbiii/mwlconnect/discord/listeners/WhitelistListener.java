@@ -12,7 +12,6 @@ import net.dv8tion.jda.api.components.label.Label;
 import net.dv8tion.jda.api.components.textinput.TextInput;
 import net.dv8tion.jda.api.components.textinput.TextInputStyle;
 import net.dv8tion.jda.api.entities.Guild;
-import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.entities.User;
 import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.interaction.ModalInteractionEvent;
@@ -406,20 +405,18 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
-            runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name, durationMs), success -> {
-                if (success) {
-                    accountHandler.matchAccount(name, discordUserId);
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
-                            System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                    logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
-                } else {
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
-                            null, null, formatMinutes(durationMs));
-                    logWhitelistAction(e, "addtemp", name, uuid, false, formatMinutes(durationMs));
-                }
-            });
-        }, error -> {
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> runOnMainThread(() -> whitelistApi.addPlayerTemp(uuid, name, durationMs), success -> {
+            if (success) {
+                accountHandler.matchAccount(name, discordUserId);
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_success"), msg("discord.whitelist.temp.add_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
+                        System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
+                logWhitelistAction(e, "addtemp", name, uuid, true, formatMinutes(durationMs));
+            } else {
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_add_failed"), msg("discord.whitelist.temp.add_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
+                        null, null, formatMinutes(durationMs));
+                logWhitelistAction(e, "addtemp", name, uuid, false, formatMinutes(durationMs));
+            }
+        }), error -> {
             replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
             logWhitelistAction(e, "addtemp", name, null, false, "Error: " + error.getMessage());
         });
@@ -459,19 +456,17 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
-            runOnMainThread(() -> whitelistApi.setPlayerTemp(uuid, durationMs), success -> {
-                if (success) {
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
-                            System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
-                    logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
-                } else {
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
-                            null, null, formatMinutes(durationMs));
-                    logWhitelistAction(e, "settemp", name, uuid, false, formatMinutes(durationMs));
-                }
-            });
-        }, error -> {
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> runOnMainThread(() -> whitelistApi.setPlayerTemp(uuid, durationMs), success -> {
+            if (success) {
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_success"), msg("discord.whitelist.temp.set_success", "name", name, "duration", formatMinutes(durationMs)), true, name, uuid,
+                        System.currentTimeMillis(), System.currentTimeMillis() + durationMs, formatMinutes(durationMs));
+                logWhitelistAction(e, "settemp", name, uuid, true, formatMinutes(durationMs));
+            } else {
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_set_failed"), msg("discord.whitelist.temp.set_failed", "name", name, "duration", formatMinutes(durationMs)), false, name, uuid,
+                        null, null, formatMinutes(durationMs));
+                logWhitelistAction(e, "settemp", name, uuid, false, formatMinutes(durationMs));
+            }
+        }), error -> {
             replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
             logWhitelistAction(e, "settemp", name, null, false, "Error: " + error.getMessage());
         });
@@ -511,19 +506,17 @@ public class WhitelistListener extends ListenerAdapter {
             return;
         }
 
-        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> {
-            runOnMainThread(() -> whitelistApi.extendPlayerTemp(uuid, durationMs), success -> {
-                if (success) {
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name, "duration", "+" + formatMinutes(durationMs)), true, name, uuid,
-                            System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
-                    logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
-                } else {
-                    replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name, "duration", "+" + formatMinutes(durationMs)), false, name, uuid,
-                            null, null, "+" + formatMinutes(durationMs));
-                    logWhitelistAction(e, "extendtemp", name, uuid, false, "+" + formatMinutes(durationMs));
-                }
-            });
-        }, error -> {
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), uuid -> runOnMainThread(() -> whitelistApi.extendPlayerTemp(uuid, durationMs), success -> {
+            if (success) {
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_success"), msg("discord.whitelist.temp.extend_success", "name", name, "duration", "+" + formatMinutes(durationMs)), true, name, uuid,
+                        System.currentTimeMillis(), System.currentTimeMillis() + durationMs, "+" + formatMinutes(durationMs));
+                logWhitelistAction(e, "extendtemp", name, uuid, true, "+" + formatMinutes(durationMs));
+            } else {
+                replyPlayerEmbed(e, msg("discord.whitelist.temp.title_extend_failed"), msg("discord.whitelist.temp.extend_failed", "name", name, "duration", "+" + formatMinutes(durationMs)), false, name, uuid,
+                        null, null, "+" + formatMinutes(durationMs));
+                logWhitelistAction(e, "extendtemp", name, uuid, false, "+" + formatMinutes(durationMs));
+            }
+        }), error -> {
             replySimple(e, msg("discord.whitelist.generic.player_resolve_failed", "name", name), false, null, null, null, null, "Mojang API error");
             logWhitelistAction(e, "extendtemp", name, null, false, "Error: " + error.getMessage());
         });
@@ -842,9 +835,7 @@ public class WhitelistListener extends ListenerAdapter {
     }
 
     private void resolveNameToUuid(@NonNull String name, java.util.function.Consumer<UUID> onResolved) {
-        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), onResolved, error -> {
-            onResolved.accept(null);
-        });
+        runAsyncAndReplyToDiscord(UUIDUtil.getOnlineUuidAsync(name), onResolved, error -> onResolved.accept(null));
     }
 
     private Object readField(@NonNull Object instance, @NonNull String fieldName) {
