@@ -30,18 +30,14 @@ jobs:
           fi
 
       # The mWL-Updated jar is a compile-only dependency and not checked into the repo.
-      # Set the repository variable MWL_JAR_URL (Settings -> Secrets and variables -> Actions -> Variables)
-      # to a direct download link of the mWL-Updated jar.
-      - name: Download mWL-Updated (compile dependency)
+      # Always fetch the latest release of mWL-Updated.
+      - name: Download latest mWL-Updated (compile dependency)
         env:
-          MWL_JAR_URL: ${{ vars.MWL_JAR_URL }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$MWL_JAR_URL" ]; then
-            echo "Repository variable MWL_JAR_URL is not set"
-            exit 1
-          fi
           mkdir -p libs
-          curl -fL "$MWL_JAR_URL" -o libs/mWL-Updated.jar
+          gh release download --repo Knabbiii/mWL-Updated --pattern 'mWL-*.jar' --dir libs
+          mv libs/mWL-*.jar libs/mWL-Updated.jar
 
       - name: Build
         run: |
