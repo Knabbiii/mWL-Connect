@@ -9,6 +9,7 @@ import de.knabbiii.mwlconnect.utils.TempbanManager;
 import me.truec0der.mwhitelist.api.WhitelistAPI;
 import me.truec0der.mwhitelist.api.WhitelistEntry;
 import net.kyori.adventure.text.Component;
+import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
@@ -26,6 +27,8 @@ import java.util.ArrayList;
 public class MWLConnect extends JavaPlugin {
 
     private static final String DEFAULT_TOKEN = "GENERATED_ON_FIRST_START";
+    // Plugin ID from https://bstats.org/what-is-my-plugin-id (metrics stay off while <= 0)
+    private static final int BSTATS_PLUGIN_ID = 36346;
 
     private WhitelistAPI whitelistApi;
     private RestApiServer restApiServer;
@@ -76,6 +79,10 @@ public class MWLConnect extends JavaPlugin {
         if (restApiConfig.isEnabled()) {
             restApiServer = new RestApiServer(this, whitelistApi, restApiConfig, messages);
             restApiServer.start();
+        }
+
+        if (BSTATS_PLUGIN_ID > 0 && minecraftConfig.getBoolean("metrics.enabled", true)) {
+            new Metrics(this, BSTATS_PLUGIN_ID);
         }
     }
 

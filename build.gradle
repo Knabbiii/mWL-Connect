@@ -22,6 +22,7 @@ dependencies {
     compileOnly files('libs/mWL-Updated.jar')
     implementation("net.dv8tion:JDA:6.5.0")
     implementation 'io.javalin:javalin:6.3.0'
+    implementation 'org.bstats:bstats-bukkit:3.2.1'
     implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
     compileOnly 'org.jspecify:jspecify:1.0.0'
     testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
@@ -57,6 +58,7 @@ shadowJar {
     relocate "io.javalin", "mwlconnect.libs.javalin"
     relocate "com.fasterxml.jackson", "mwlconnect.libs.jackson"
     relocate "org.eclipse.jetty", "mwlconnect.libs.jetty"
+    relocate "org.bstats", "mwlconnect.libs.bstats"
 }
 
 tasks.build {

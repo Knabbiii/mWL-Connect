@@ -3,3 +3,7 @@ rest-api:
   port: 8150
   token: "GENERATED_ON_FIRST_START"
   logging: true
+
+# Anonymous usage statistics via bStats (https://bstats.org)
+metrics:
+  enabled: true
