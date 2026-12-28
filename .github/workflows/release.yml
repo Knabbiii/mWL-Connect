@@ -1,0 +1,57 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check tag matches project version
+        run: |
+          VERSION=$(grep -m1 -E "^version\s*=" build.gradle | sed -E "s/.*['\"]([^'\"]+)['\"].*/\1/")
+          if [ "${GITHUB_REF_NAME#v}" != "$VERSION" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match version $VERSION in build.gradle"
+            exit 1
+          fi
+
+      # The mWL-Updated jar is a compile-only dependency and not checked into the repo.
+      # Set the repository variable MWL_JAR_URL (Settings -> Secrets and variables -> Actions -> Variables)
+      # to a direct download link of the mWL-Updated jar.
+      - name: Download mWL-Updated (compile dependency)
+        env:
+          MWL_JAR_URL: ${{ vars.MWL_JAR_URL }}
+        run: |
+          if [ -z "$MWL_JAR_URL" ]; then
+            echo "Repository variable MWL_JAR_URL is not set"
+            exit 1
+          fi
+          mkdir -p libs
+          curl -fL "$MWL_JAR_URL" -o libs/mWL-Updated.jar
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" build/libs/mWL-Connect-*.jar \
+            --title "mWL-Connect ${GITHUB_REF_NAME#v}" \
+            --generate-notes
